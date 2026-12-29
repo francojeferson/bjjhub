@@ -63,6 +63,7 @@ def taxas(treino):
 
 
 FOTO_MAXIMA = 10_000_000  # bytes
+PIXELS_MAXIMOS = 40_000_000  # um PNG pequeno pode declarar uma imagem de gigabytes
 
 
 def processar_foto(arquivo):
@@ -71,8 +72,10 @@ def processar_foto(arquivo):
         raise ValueError("A foto tem mais de 10 MB.")
     try:
         with Image.open(arquivo) as original:
+            if original.width * original.height > PIXELS_MAXIMOS:
+                raise ValueError("imagem grande demais")
             girada = ImageOps.exif_transpose(original).convert("RGB")
-    except (OSError, ValueError, Image.DecompressionBombError) as erro:
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError) as erro:
         raise ValueError("Envie uma imagem.") from erro
     girada.thumbnail((1280, 1280))
     limpa = Image.new("RGB", girada.size)  # só os pixels

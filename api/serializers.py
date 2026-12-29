@@ -1,4 +1,3 @@
-from django.utils import timezone
 from rest_framework import serializers
 
 from academia.acesso import eh_professor, membro_do
@@ -28,11 +27,6 @@ class MembroSerializer(serializers.ModelSerializer):
 
     def get_presencas(self, membro) -> int:
         return presencas_na_faixa(membro)
-
-    def validate_nascimento(self, valor):
-        if valor > timezone.localdate():
-            raise serializers.ValidationError("A data de nascimento está no futuro.")
-        return valor
 
 
 class TreinoSerializer(serializers.ModelSerializer):

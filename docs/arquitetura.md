@@ -36,11 +36,12 @@ As telas e a API chamam as mesmas funções. Cada regra existe em um único luga
 
 ## Segurança
 
-- A API exige JWT. As telas exigem login.
+- A API exige JWT e responde apenas JSON. As telas exigem login.
 - Cada consulta ao banco filtra pela academia do usuário. Um registro de outra academia responde 404.
 - O login bloqueia a dupla usuário e IP depois de 5 senhas erradas (`django-axes`).
 - A API limita requisições por usuário: 120 por minuto, 20 na consulta e 10 nos serviços de IA.
 - O check-in grava a distância, e não as coordenadas do aluno.
+- Excluir um membro exclui a conta de acesso e as fotos.
 - A foto é regravada sem metadados. Apenas o aluno e o professor da academia podem abrir a foto.
 - O vídeo é servido pelo número do registro, sempre dentro da pasta configurada.
 - A resposta da Groq passa por um serializer antes de qualquer uso. O app não grava nada sem confirmação.

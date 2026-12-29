@@ -152,10 +152,12 @@ class FotoView(MembroMixin, View):
 
 
 def _data(texto, padrao):
+    """Data vinda da URL, sempre entre 2000 e hoje: nos extremos, o fuso estoura."""
     try:
-        return date.fromisoformat(texto or "")
+        dia = date.fromisoformat(texto or "")
     except ValueError:
         return padrao
+    return min(max(dia, date(2000, 1, 1)), timezone.localdate())
 
 
 class EntradasView(ProfessorMixin, View):
@@ -177,7 +179,8 @@ class LancarEntradaView(ProfessorMixin, View):
     def post(self, request):
         escolhido = request.POST.get("membro", "")
         membros = self.membro.academia.membros.all()
-        membro = membros.filter(pk=escolhido).first() if escolhido.isdigit() else None
+        numerico = escolhido.isascii() and escolhido.isdigit()
+        membro = membros.filter(pk=escolhido).first() if numerico else None
         if membro is None:
             messages.error(request, "Escolha um membro da sua academia.")
         else:
@@ -282,7 +285,14 @@ class NovoTreinoView(DoDiario):
             return self.preencher(request, dono)
         form = TreinoForm(request.POST, instance=Treino(membro=dono, autor=request.user))
         exercicios = exercicios_da_planilha(request.POST)
-        if not (form.is_valid() and exercicios.is_valid()):
+        valido = form.is_valid() and exercicios.is_valid()
+        preencheu = any(linha.has_changed() for linha in exercicios.forms)
+        if valido and preencheu and form.cleaned_data["tipo"] != Treino.Tipo.CONDICIONAMENTO:
+            form.add_error(
+                "tipo", "Há exercícios preenchidos: escolha Condicionamento ou limpe a tabela."
+            )
+            valido = False
+        if not valido:
             return self.mostrar(request, dono, form, exercicios)
         treino = form.save()
         if treino.tipo == Treino.Tipo.CONDICIONAMENTO:

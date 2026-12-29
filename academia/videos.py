@@ -11,6 +11,9 @@ from django.http import FileResponse, HttpResponse, StreamingHttpResponse
 
 FAIXA = re.compile(r"bytes=(\d*)-(\d*)")
 BLOCO = 1024 * 1024
+# Teto de um pedido parcial. O navegador pede o resto depois; sem o teto, um vídeo parado
+# prende uma das poucas threads do servidor.
+MAXIMO_POR_PEDIDO = 4 * BLOCO
 
 
 def caminho_do_video(conteudo):
@@ -48,6 +51,7 @@ def responder(request, caminho):
         resposta = HttpResponse(status=416)
         resposta["Content-Range"] = f"bytes */{tamanho}"
         return resposta
+    fim = min(fim, inicio + MAXIMO_POR_PEDIDO - 1)
     total = fim - inicio + 1
     resposta = StreamingHttpResponse(
         _pedacos(caminho, inicio, total), status=206, content_type=tipo

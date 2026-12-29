@@ -7,6 +7,12 @@ from django.utils import timezone
 ESCALA = [MinValueValidator(1), MaxValueValidator(10)]  # TEP, TTP e TDP
 
 
+def nao_no_futuro(data):
+    """Validador de campo: vale para as telas, a API e o CSV."""
+    if data > timezone.localdate():
+        raise ValidationError("A data está no futuro.")
+
+
 class Faixa(models.TextChoices):
     """Ordem da IBJJF: 13 faixas infantis (até 15 anos) e depois azul a preta."""
 
@@ -80,12 +86,16 @@ class Membro(models.Model):
     )
     academia = models.ForeignKey(Academia, on_delete=models.PROTECT, related_name="membros")
     nome = models.CharField("nome", max_length=120)
-    nascimento = models.DateField("nascimento")
+    nascimento = models.DateField("nascimento", validators=[nao_no_futuro])
     faixa = models.CharField("faixa", max_length=20, choices=Faixa.choices, default=Faixa.BRANCA)
     graus = models.PositiveSmallIntegerField("graus", default=0, validators=[MaxValueValidator(6)])
-    faixa_desde = models.DateField("na faixa desde", default=timezone.localdate)
+    faixa_desde = models.DateField(
+        "na faixa desde", default=timezone.localdate, validators=[nao_no_futuro]
+    )
     presencas_anteriores = models.PositiveIntegerField("presenças anteriores", default=0)
-    matriculado_em = models.DateField("matriculado em", default=timezone.localdate)
+    matriculado_em = models.DateField(
+        "matriculado em", default=timezone.localdate, validators=[nao_no_futuro]
+    )
     ativo = models.BooleanField("ativo", default=True)
     plano_valido_ate = models.DateField("plano válido até", null=True, blank=True)
     situacao_faixa_preta = models.CharField(
@@ -99,9 +109,22 @@ class Membro(models.Model):
     def __str__(self):
         return self.nome
 
-    def clean(self):
-        if self.nascimento and self.nascimento > timezone.localdate():
-            raise ValidationError({"nascimento": "A data de nascimento está no futuro."})
+    def save(self, *args, **kwargs):
+        campos = ("nome", "faixa", "graus", "faixa_desde", "presencas_anteriores")
+        antes = Membro.objects.filter(pk=self.pk).values(*campos).first() if self.pk else None
+        if antes and self.faixa != antes["faixa"]:
+            # Faixa nova: a data, o saldo e os graus da anterior não valem mais. O que foi
+            # informado junto com a troca é respeitado.
+            if self.faixa_desde == antes["faixa_desde"]:
+                self.faixa_desde = timezone.localdate()
+            if self.presencas_anteriores == antes["presencas_anteriores"]:
+                self.presencas_anteriores = 0
+            if self.graus == antes["graus"]:
+                self.graus = 0
+        if antes and (self.nome, self.faixa) != (antes["nome"], antes["faixa"]):
+            # A conferência valia para o nome anterior.
+            self.situacao_faixa_preta, self.conferido_em = "", None
+        super().save(*args, **kwargs)
 
 
 class Entrada(models.Model):
@@ -138,7 +161,7 @@ class Treino(models.Model):
         ALTA = "alta", "Alta"
 
     membro = models.ForeignKey(Membro, on_delete=models.CASCADE, related_name="treinos")
-    data = models.DateField("data", default=timezone.localdate)
+    data = models.DateField("data", default=timezone.localdate, validators=[nao_no_futuro])
     tipo = models.CharField("tipo", max_length=20, choices=Tipo.choices, default=Tipo.AULA)
     intensidade = models.CharField(
         "intensidade", max_length=10, choices=Intensidade.choices, blank=True

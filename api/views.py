@@ -1,5 +1,6 @@
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django_filters import rest_framework as filtros
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import mixins, viewsets
 from rest_framework.exceptions import ValidationError
@@ -56,6 +57,15 @@ class MembroViewSet(viewsets.ModelViewSet):
         serializer.save(academia=membro_do(self.request.user).academia)
 
 
+class TreinoFiltro(filtros.FilterSet):
+    # Um número, e não uma escolha entre membros: a escolha revelaria quem existe.
+    membro = filtros.NumberFilter(field_name="membro_id")
+
+    class Meta:
+        model = Treino
+        fields = ["tipo", "data"]
+
+
 @extend_schema_view(
     list=extend_schema(summary="Listar treinos", tags=["Diário"]),
     retrieve=extend_schema(summary="Consultar um treino", tags=["Diário"]),
@@ -69,7 +79,7 @@ class TreinoViewSet(
 ):
     serializer_class = TreinoSerializer
     permission_classes = [IsAuthenticated, TemMembro]
-    filterset_fields = ["membro", "tipo", "data"]
+    filterset_class = TreinoFiltro
     ordering_fields = ["data"]
     ordering = ["-data", "-id"]
 

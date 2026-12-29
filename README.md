@@ -133,10 +133,18 @@ O check-in precisa de HTTPS, porque o navegador só informa a localização em e
 4. Inicie o servidor de produção:
 
    ```shell
-   uv run waitress-serve --listen=127.0.0.1:8000 --trusted-proxy=127.0.0.1 --trusted-proxy-headers=x-forwarded-proto config.wsgi:application
+   uv run waitress-serve --listen=127.0.0.1:8000 --trusted-proxy=127.0.0.1 --trusted-proxy-headers="x-forwarded-proto x-forwarded-for" config.wsgi:application
    ```
 
-5. Coloque um proxy ou um túnel com HTTPS na frente do servidor.
+5. Coloque um proxy ou um túnel com HTTPS na frente do servidor, na mesma máquina. O comando do passo 4 confia no IP que este proxy informa.
+
+Criar o primeiro professor, no Admin (`/admin/`), com a conta do passo 3:
+
+1. Em **Academias**, adicione a academia.
+2. Em **Usuários**, adicione a conta do professor e inclua o grupo `Professor`.
+3. Em **Membros**, adicione o professor, com a academia do item 1 e a conta do item 2.
+
+O professor entra no app, grava a localização em **Academia** e cadastra os alunos em **Membros**.
 
 O comando `preparar_demo` se recusa a rodar com `DJANGO_DEBUG=0`, porque cria contas com senha conhecida.
 
