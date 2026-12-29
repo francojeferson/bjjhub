@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block conteudo %}
+{% if membro_atual %}
+    <h1 class="h3">{{ membro_atual.nome }}</h1>
+    <p class="text-secondary">{{ membro_atual.academia }} · faixa {{ membro_atual.get_faixa_display|lower }}</p>
+    <div class="row g-3">
+        <div class="col-sm-4"><div class="card card-body">
+            <span class="fs-2">{{ presencas }}</span> presenças na faixa
+        </div></div>
+        {% if eh_professor %}
+        <div class="col-sm-4"><div class="card card-body">
+            <span class="fs-2">{{ ativos }}</span> membros ativos
+        </div></div>
+        <div class="col-sm-4"><div class="card card-body">
+            <span class="fs-2">{{ entradas_hoje }}</span> presentes hoje
+        </div></div>
+        {% endif %}
+    </div>
+{% else %}
+    <p>Sua conta não está ligada a um membro. Use o <a href="{% url 'admin:index' %}">Admin</a>.</p>
+{% endif %}
+{% endblock %}

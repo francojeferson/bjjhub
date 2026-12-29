@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load django_bootstrap5 %}
+{% block titulo %}Entrar{% endblock %}
+{% block conteudo %}
+<div class="mx-auto" style="max-width: 24rem">
+    <h1 class="h3 mb-3">Entrar no BJJHub</h1>
+    <form method="post">
+        {% csrf_token %}
+        {% bootstrap_form form %}
+        {% bootstrap_button "Entrar" button_type="submit" button_class="btn-primary w-100" %}
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+[project]
+name = "bjjhub"
+version = "1.0.0"
+description = "Consulta IBJJF/CBJJ, check-in e diário de treino de jiu-jítsu"
+requires-python = ">=3.14"
+dependencies = [
+    "django>=5.2,<6",
+    "django-axes>=9",
+    "django-bootstrap5>=26",
+    "django-filter>=26",
+    "django-tables2>=3",
+    "djangorestframework>=3.18",
+    "djangorestframework-simplejwt>=5.5",
+    "drf-spectacular>=0.30",
+    "groq>=1.7",
+    "joblib>=1.6",
+    "pandas>=3.1",
+    "pillow>=13",
+    "plotly>=7.3",
+    "python-dotenv>=1.2",
+    "scikit-learn>=1.10",
+    "whitenoise>=6.12",
+]
+
+[dependency-groups]
+dev = ["ruff>=0.17"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["docs", "spikes", "migrations"]
+
+[tool.ruff.lint]
+extend-select = ["E", "I", "UP", "B"]
