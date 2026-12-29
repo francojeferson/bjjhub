@@ -10,5 +10,17 @@
         {% bootstrap_button "Salvar" button_type="submit" %}
         <a class="btn btn-link" href="{% url 'membro_lista' %}">Cancelar</a>
     </form>
+    {% if object and object.faixa == 'preta' %}
+    <hr>
+    <p>Registro de faixa-preta:
+        {% if object.situacao_faixa_preta %}<strong>{{ object.get_situacao_faixa_preta_display }}</strong>
+        <span class="text-secondary">(conferido em {{ object.conferido_em|date:"d/m/Y" }})</span>
+        {% else %}ainda não conferido{% endif %}
+    </p>
+    <form method="post" action="{% url 'conferir_membro' object.pk %}">
+        {% csrf_token %}
+        <button class="btn btn-outline-primary" type="submit">Conferir registro</button>
+    </form>
+    {% endif %}
 </div>
 {% endblock %}

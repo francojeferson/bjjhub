@@ -2,16 +2,20 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import mixins, viewsets
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from academia.acesso import eh_professor, membro_do
 from academia.models import Membro, Treino
+from consulta.fontes import consultar
 from ia import evasao, llm, servicos
 
 from .permissoes import EhProfessor, TemMembro
 from .serializers import (
+    ConsultaEntrada,
+    ConsultaSaida,
     EvasaoEntrada,
     EvasaoSaida,
     MembroSerializer,
@@ -88,6 +92,25 @@ def _validar(serializer_class, request):
     serializer = serializer_class(data=request.data)
     serializer.is_valid(raise_exception=True)
     return serializer.validated_data
+
+
+class ConsultaView(APIView):
+    throttle_scope = "consulta"  # 20 por minuto: poupa as fontes oficiais
+
+    @extend_schema(
+        summary="Consultar faixa-preta ou equipe na IBJJF e na CBJJ",
+        tags=["Consulta"],
+        parameters=[ConsultaEntrada],
+        responses=ConsultaSaida(many=True),
+    )
+    def get(self, request):
+        entrada = ConsultaEntrada(data=request.query_params)
+        entrada.is_valid(raise_exception=True)
+        try:
+            resultados = consultar(**entrada.validated_data)
+        except ValueError as erro:
+            raise ValidationError({"termo": [str(erro)]}) from None
+        return Response(ConsultaSaida(resultados, many=True).data)
 
 
 class ServicoDeIa(APIView):
