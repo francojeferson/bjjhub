@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BJJHub: apresentação e demonstração</title>
+<meta name="description" content="BJJHub: API e aplicação web para academias de jiu-jítsu.">
+<style>
+:root { --marca: #0b2a53; --ouro: #fcb30e; --texto: #333; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-snap-type: y proximity; scroll-behavior: smooth; }
+body { font-family: "Roboto Condensed", "Arial Narrow", system-ui, sans-serif; color: var(--texto); background: #fefefe; line-height: 1.45; }
+section { min-height: 100vh; scroll-snap-align: start; display: flex; flex-direction: column; justify-content: center; padding: 6vh 6vw; border-bottom: 1px solid #ddd; }
+h1, h2 { color: var(--marca); text-transform: uppercase; line-height: 1.15; }
+h1 { font-size: clamp(2.5rem, 8vw, 5rem); }
+h2 { font-size: clamp(1.6rem, 4vw, 2.6rem); border-bottom: 1px solid #aaa; padding-bottom: .5rem; margin-bottom: 1.5rem; }
+p, li, td, th { font-size: clamp(1.05rem, 2.2vw, 1.5rem); }
+ul, ol { padding-left: 1.4rem; }
+li { margin-bottom: .5rem; }
+code { font-size: .95em; background: #eef1f5; padding: 0 .25em; border-radius: 3px; overflow-wrap: anywhere; }
+.capa { background: var(--marca); color: #fefefe; }
+.capa h1 { color: var(--ouro); }
+.capa a, footer a { color: var(--ouro); }
+.tabela { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th { background: var(--marca); color: #fefefe; text-align: left; text-transform: uppercase; }
+th, td { padding: .6rem .8rem; border-bottom: 1px solid #ddd; vertical-align: top; }
+td { background: #f7f7f7; }
+figure { margin: 0; }
+img { max-width: 100%; height: auto; border: 1px solid #ccc; display: block; margin: 0 auto; }
+.larga img { max-height: 70vh; width: auto; }
+.celulares { display: flex; flex-wrap: wrap; gap: 2rem; justify-content: center; }
+.celulares img { max-height: 68vh; width: auto; }
+figcaption { text-align: center; margin-top: .75rem; font-size: 1.1rem; color: #555; }
+footer { background: var(--marca); color: #fefefe; text-align: center; padding: 1.5rem; }
+@media print { section { min-height: auto; page-break-after: always; } }
+</style>
+</head>
+<body>
+
+<section class="capa">
+    <h1>BJJHub</h1>
+    <p>API e aplicação web para academias de jiu-jítsu.</p>
+    <p><a href="https://github.com/francojeferson/bjjhub">Código no GitHub</a></p>
+    <p>Use as setas do teclado ou role a página.</p>
+</section>
+
+<section>
+    <h2>O problema</h2>
+    <p>A academia precisa responder 3 perguntas:</p>
+    <ol>
+        <li>Este faixa-preta ou esta equipe tem registro oficial?</li>
+        <li>Este aluno pode treinar hoje?</li>
+        <li>Como está o treino deste aluno?</li>
+    </ol>
+</section>
+
+<section>
+    <h2>O que o app faz</h2>
+    <div class="tabela"><table>
+        <thead><tr><th scope="col">Área</th><th scope="col">Função</th></tr></thead>
+        <tbody>
+            <tr><td>Consulta</td><td>Faixa-preta, equipe e ranking na IBJJF e na CBJJ, no momento da pergunta</td></tr>
+            <tr><td>Entrada</td><td>Check-in pelo celular com localização, lançamento manual e chamada por arquivo</td></tr>
+            <tr><td>Mensalidade</td><td>Registro manual, aviso com 7 dias, bloqueio com 15, Pix copia e cola e QR code opcionais</td></tr>
+            <tr><td>Gestão</td><td>Turmas, trancamento, responsável do menor, faixa e grau</td></tr>
+            <tr><td>Treino</td><td>Diário, gráfico de presença, vídeos e fontes de estudo</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section>
+    <h2>Arquitetura</h2>
+    <ul>
+        <li>Python 3.14, Django 5.2, Django REST Framework e SQLite.</li>
+        <li>4 apps: <code>academia</code>, <code>consulta</code>, <code>ia</code> e <code>api</code>.</li>
+        <li>As telas e a API chamam as mesmas funções. Cada regra existe em um único lugar.</li>
+        <li>IA: <code>scikit-learn</code> no servidor e um modelo de linguagem na Groq.</li>
+    </ul>
+</section>
+
+<section>
+    <h2>3 serviços de IA</h2>
+    <div class="tabela"><table>
+        <thead><tr><th scope="col">Endpoint em /api/v1/ia/</th><th scope="col">Técnica</th><th scope="col">Entrada</th><th scope="col">Saída</th></tr></thead>
+        <tbody>
+            <tr><td><code>evasao/</code></td><td>KNN com normalização</td><td>5 medidas do aluno</td><td>Classe e probabilidade</td></tr>
+            <tr><td><code>treino-por-texto/</code></td><td>Extração em JSON</td><td>Relato de até 500 caracteres</td><td>Campos validados, sem gravar</td></tr>
+            <tr><td><code>resumo/</code></td><td>Geração de texto</td><td>Números e notas, sem o nome</td><td>Até 5 frases e os números usados</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section>
+    <h2>Validação e erros</h2>
+    <ul>
+        <li>Serializers validam a entrada e também a resposta do modelo de linguagem.</li>
+        <li>400 dado inválido, 401 sem token, 403 sem permissão, 404 fora da sua academia.</li>
+        <li>429 limite atingido.</li>
+        <li>502 falha da IA externa, 503 sem chave ou sem modelo, 504 demora.</li>
+    </ul>
+</section>
+
+<section>
+    <h2>Segurança, logs e versão</h2>
+    <ul>
+        <li>JWT com validade de 30 minutos. Permissão por papel e por academia.</li>
+        <li>Limite de pedidos por minuto, e de consultas por mês: 10 para o aluno e 30 para o professor.</li>
+        <li>O login bloqueia depois de 5 senhas erradas.</li>
+        <li>O log registra método, rota, situação e número do usuário. O log não registra o texto enviado.</li>
+        <li>A API tem a versão no endereço: <code>/api/v1/</code>.</li>
+        <li>Os segredos ficam no <code>.env</code>, fora do Git.</li>
+    </ul>
+</section>
+
+<section class="larga">
+    <h2>Demonstração: a API</h2>
+    <figure>
+        <img src="img/swagger.jpeg" alt="Swagger com as rotas de autenticação, consulta e IA da API v1">
+        <figcaption>Documentação Swagger em <code>/api/v1/docs/</code></figcaption>
+    </figure>
+</section>
+
+<section class="larga">
+    <h2>Demonstração: a mensalidade</h2>
+    <figure>
+        <img src="img/cobranca.jpeg" alt="Tela de cobrança com a situação de cada aluno e o botão Recebi">
+        <figcaption>O professor registra o pagamento com o botão Recebi</figcaption>
+    </figure>
+</section>
+
+<section class="larga">
+    <h2>Demonstração: a entrada</h2>
+    <figure>
+        <img src="img/entradas.jpeg" alt="Lista de entradas do dia com liberados e um bloqueado por mensalidade vencida">
+        <figcaption>A chamada por arquivo libera quem está em dia e bloqueia quem deve</figcaption>
+    </figure>
+</section>
+
+<section>
+    <h2>Demonstração: o aluno</h2>
+    <div class="celulares">
+        <figure>
+            <img src="img/checkin.jpeg" alt="Check-in liberado no celular, com aviso de mensalidade vencida há 8 dias">
+            <figcaption>Check-in com aviso de atraso</figcaption>
+        </figure>
+        <figure>
+            <img src="img/mensalidade.jpeg" alt="Tela de mensalidade no celular com o QR code do Pix e o código para copiar">
+            <figcaption>Pix copia e cola e QR code</figcaption>
+        </figure>
+    </div>
+</section>
+
+<section>
+    <h2>Qualidade</h2>
+    <ul>
+        <li>172 testes, sem rede e sem chave da Groq.</li>
+        <li><code>ruff</code> para o estilo, <code>pre-commit</code> e commits convencionais.</li>
+        <li>O <a href="https://github.com/francojeferson/bjjhub#readme">README</a> leva de um clone limpo até o app com dados fictícios.</li>
+    </ul>
+</section>
+
+<section>
+    <h2>Limites e próximos passos</h2>
+    <ul>
+        <li>O modelo de evasão aprende com dados fictícios. Falta treinar com dados reais e consentidos.</li>
+        <li>O celular pode informar uma localização falsa.</li>
+        <li>Os termos da IBJJF restringem o acesso automatizado. O uso real pede autorização.</li>
+        <li>Antes de alunos reais: aviso de privacidade, backup e hospedagem com HTTPS.</li>
+        <li>Futuro: batimento cardíaco com monitor de braço.</li>
+    </ul>
+</section>
+
+<footer>
+    <p>As telas usam nomes inventados e uma chave Pix fictícia. Esta página é estática: o app roda à parte.</p>
+    <p>BJJHub · sem vínculo com a IBJJF ou a CBJJ · <a href="https://github.com/francojeferson/bjjhub">github.com/francojeferson/bjjhub</a></p>
+</footer>
+
+<script>
+// Setas, PageUp/PageDown e espaço trocam de slide.
+const slides = [...document.querySelectorAll("section")];
+document.addEventListener("keydown", (e) => {
+    const passo = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, " ": 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key];
+    if (!passo || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    const atual = slides.findLastIndex((s) => s.offsetTop <= window.scrollY + 5);
+    slides[Math.min(Math.max(atual + passo, 0), slides.length - 1)].scrollIntoView();
+});
+</script>
+</body>
+</html>
