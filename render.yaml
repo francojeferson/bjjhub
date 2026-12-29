@@ -1,0 +1,25 @@
+# Publica o BJJHub de demonstração no Render (plano gratuito). O disco é apagado quando o serviço
+# dorme: a cada partida o banco renasce com os dados fictícios.
+services:
+  - type: web
+    name: bjjhub
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: >-
+      python manage.py migrate --noinput &&
+      python manage.py preparar_demo --senha "$DEMO_SENHA" &&
+      waitress-serve --listen=0.0.0.0:$PORT --trusted-proxy='*' --trusted-proxy-count=1
+      --trusted-proxy-headers="x-forwarded-proto x-forwarded-for" config.wsgi:application
+    healthCheckPath: /entrar/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.14.5
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DEMO_SENHA
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false

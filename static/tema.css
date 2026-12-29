@@ -12,7 +12,8 @@
 .barra, .rodape { background: var(--marca); color: #fefefe; }
 .navbar.barra { --bs-navbar-color: #fefefe; --bs-navbar-hover-color: var(--ouro); }
 .barra .navbar-brand { color: var(--ouro); font-weight: 700; }
-.barra .nav-link { text-transform: uppercase; font-size: .875rem; }
+.barra .nav-link { text-transform: uppercase; font-size: .875rem; white-space: nowrap; }
+.barra .dropdown-item { text-transform: uppercase; font-size: .875rem; }
 
 main h1 { --bs-heading-color: var(--marca); text-transform: uppercase; }
 main > h1.h3 { text-align: center; border-bottom: 1px solid #aaa; padding-bottom: 1.25rem; margin-bottom: 1.5rem; }

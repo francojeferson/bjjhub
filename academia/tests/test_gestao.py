@@ -132,7 +132,7 @@ class TurmaTest(TestCase):
 
     def test_professor_cria_e_exclui_e_o_aluno_so_ve(self):
         self.client.force_login(self.professor.usuario)
-        dados = {"nome": "Manhã", "dia": 1, "inicio": "07:00", "fim": "08:30"}
+        dados = {"nome": "Manhã", "dia": 1, "inicio": "07:00", "fim": "08:30", "vagas": 20}
         self.client.post(reverse("turmas"), dados)
         self.client.post(reverse("turmas"), {**dados, "nome": "Invertida", "fim": "06:00"})
         self.assertEqual(list(Turma.objects.values_list("nome", flat=True)), ["Manhã"])

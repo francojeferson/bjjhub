@@ -18,7 +18,7 @@ from PIL import Image, ImageOps
 from consulta.fontes import palavras
 
 from . import regras
-from .models import Entrada, Faixa, Membro, Pagamento, Treino
+from .models import Aula, Entrada, Faixa, Membro, Pagamento, Reserva, Treino
 
 
 def ler_texto(arquivo):
@@ -181,6 +181,43 @@ def importar_chamada(arquivo, academia, usuario):
         ]
     liberadas = sum(entrada.liberada for entrada in entradas)
     return liberadas, len(entradas) - liberadas
+
+
+DIAS_MAXIMOS_DA_AGENDA = 60
+
+
+class ReservaBloqueada(Exception):
+    """O motivo é o mesmo que impede o check-in: matrícula ou mensalidade."""
+
+
+def liberar_agenda(academia, dias):
+    """Cria as aulas dos próximos dias. A aula que já existe, cancelada ou não, fica como está."""
+    hoje = timezone.localdate()
+    turmas = list(academia.turmas.all())
+    novas = 0
+    for data in (hoje + timedelta(days=n) for n in range(dias)):
+        for turma in turmas:
+            if turma.dia == data.weekday():
+                _, criada = Aula.objects.get_or_create(
+                    turma=turma, data=data, defaults={"vagas": turma.vagas}
+                )
+                novas += criada
+    return novas
+
+
+def reservar(aula, membro):
+    """Reserva o lugar e devolve a posição na ordem de chegada (acima das vagas é fila)."""
+    if aula.cancelada:
+        raise ValueError("Esta aula foi cancelada.")
+    if aula.comecou:
+        raise ValueError("Esta aula já começou.")
+    motivo = regras.impedimento(
+        membro.ativo, membro.trancado_desde, membro.plano_valido_ate, timezone.localdate()
+    )
+    if motivo:
+        raise ReservaBloqueada(motivo)
+    Reserva.objects.get_or_create(aula=aula, membro=membro)
+    return list(aula.reservas.values_list("membro_id", flat=True)).index(membro.pk) + 1
 
 
 @transaction.atomic

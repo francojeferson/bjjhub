@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
@@ -103,6 +105,9 @@ class Turma(models.Model):
     dia = models.PositiveSmallIntegerField("dia da semana", choices=DIAS)
     inicio = models.TimeField("começa às")
     fim = models.TimeField("termina às")
+    vagas = models.PositiveSmallIntegerField(
+        "vagas por aula", default=20, validators=[MinValueValidator(1), MaxValueValidator(200)]
+    )
 
     class Meta:
         ordering = ["dia", "inicio"]
@@ -258,6 +263,46 @@ class Entrada(models.Model):
 
     def __str__(self):
         return f"{self.membro} em {timezone.localtime(self.momento):%d/%m/%Y %H:%M}"
+
+
+class Aula(models.Model):
+    """Uma turma numa data: o que o professor libera para reserva."""
+
+    turma = models.ForeignKey(Turma, on_delete=models.CASCADE, related_name="aulas")
+    data = models.DateField("data")
+    vagas = models.PositiveSmallIntegerField("vagas")
+    cancelada = models.BooleanField("cancelada", default=False)
+
+    class Meta:
+        ordering = ["data", "turma__inicio"]
+        constraints = [
+            models.UniqueConstraint(fields=["turma", "data"], name="uma_aula_por_turma_e_dia")
+        ]
+
+    def __str__(self):
+        return f"{self.turma.nome} em {self.data:%d/%m/%Y}"
+
+    @property
+    def comecou(self):
+        inicio = timezone.make_aware(datetime.combine(self.data, self.turma.inicio))
+        return timezone.now() >= inicio
+
+
+class Reserva(models.Model):
+    """O lugar na aula. A ordem de chegada decide quem tem vaga e quem espera."""
+
+    aula = models.ForeignKey(Aula, on_delete=models.CASCADE, related_name="reservas")
+    membro = models.ForeignKey(Membro, on_delete=models.CASCADE, related_name="reservas")
+    criada_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["criada_em", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=["aula", "membro"], name="uma_reserva_por_aula")
+        ]
+
+    def __str__(self):
+        return f"{self.membro} na {self.aula}"
 
 
 class Treino(models.Model):

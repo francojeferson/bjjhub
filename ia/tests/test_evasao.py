@@ -2,6 +2,7 @@ import io
 from datetime import timedelta
 
 from django.conf import settings
+from django.contrib.auth.models import User
 from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -154,6 +155,17 @@ class PrepararDemoTest(ModeloTemporario, TestCase):
         with self.assertRaises(CommandError):
             call_command("preparar_demo", stdout=io.StringIO())
         self.assertEqual(Membro.objects.count(), 0)
+
+    def test_sem_debug_recusa_senha_fraca_e_aceita_uma_forte(self):
+        for senha in ("Demo!2026bjj", "123456", "professor"):
+            with self.subTest(senha), self.assertRaises(CommandError):
+                call_command("preparar_demo", senha=senha, stdout=io.StringIO())
+        self.assertEqual(Membro.objects.count(), 0)
+        saida = io.StringIO()
+        call_command("preparar_demo", senha="Faixa-Azul-no-Tatame-27", stdout=saida)
+        self.assertNotIn("Faixa-Azul", saida.getvalue())  # o log da hospedagem não guarda a senha
+        usuario = User.objects.get(username="professor")
+        self.assertTrue(usuario.check_password("Faixa-Azul-no-Tatame-27"))
 
     @override_settings(DEBUG=True)
     def test_deixa_o_app_pronto_e_pode_rodar_duas_vezes(self):

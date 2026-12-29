@@ -6,6 +6,7 @@ from django.views.generic import TemplateView, View
 
 from academia.acesso import ProfessorMixin
 from academia.models import Membro
+from academia.pix import codigo_da_academia, qr_pix
 
 from . import ranking, servicos
 from .fontes import validar
@@ -65,6 +66,10 @@ def _conferir(request, conferir, registro, tipo):
 
 class AcademiaView(ProfessorMixin, TemplateView):
     template_name = "consulta/academia.html"
+
+    def get_context_data(self, **kwargs):
+        pix = codigo_da_academia(self.membro.academia)  # sem valor: é a conferência da chave
+        return super().get_context_data(pix=pix, qr=qr_pix(pix) if pix else "", **kwargs)
 
 
 class ConferirAcademiaView(ProfessorMixin, View):

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block titulo %}Agenda{% endblock %}
+{% block conteudo %}
+<h1 class="h3">Agenda de aulas</h1>
+{% if eh_professor %}
+<form method="post" action="{% url 'agenda_liberar' %}" class="d-flex gap-2 align-items-center mb-3">
+    {% csrf_token %}
+    <label for="dias">Liberar os próximos</label>
+    <input class="form-control" type="number" id="dias" name="dias" min="1" max="{{ maximo }}" value="7" style="width: 6rem">
+    <span>dias</span>
+    <button class="btn btn-primary" type="submit">Liberar agenda</button>
+</form>
+{% endif %}
+<div class="table-responsive">
+<table class="table align-middle">
+    <thead><tr><th scope="col">Aula</th><th scope="col">Vagas</th><th scope="col">Reserva</th></tr></thead>
+    <tbody>
+    {% for linha in linhas %}
+        <tr>
+            <td>
+                <strong>{{ linha.aula.data|date:"D d/m" }} · {{ linha.aula.turma.inicio|time:"H:i" }}</strong><br>
+                {{ linha.aula.turma.nome }}
+                {% if linha.nomes %}
+                <details>
+                    <summary>Quem reservou</summary>
+                    <ul class="mb-0">
+                    {% for nome, presente, espera in linha.nomes %}<li>{{ nome }}{% if presente %} · presente{% endif %}{% if espera %} (fila){% endif %}</li>{% endfor %}
+                    </ul>
+                </details>
+                {% endif %}
+            </td>
+            <td>{{ linha.ocupadas }} de {{ linha.aula.vagas }}{% if linha.fila %}<br><span class="text-secondary">{{ linha.fila }} na fila</span>{% endif %}</td>
+            <td>
+                {% if linha.aula.cancelada %}
+                    <span class="badge text-bg-danger">Cancelada</span>
+                {% else %}
+                    {% if linha.espera %}<span class="badge text-bg-warning">Fila de espera: {{ linha.espera }}º</span>
+                    {% elif linha.posicao %}<span class="badge text-bg-success">Reservado</span>{% endif %}
+                    {% if linha.aberta %}
+                        <form method="post" action="{% if linha.posicao %}{% url 'reserva_cancelar' linha.aula.pk %}{% else %}{% url 'reserva' linha.aula.pk %}{% endif %}" class="d-inline">
+                            {% csrf_token %}
+                            <button class="btn btn-sm {% if linha.posicao %}btn-outline-secondary{% else %}btn-primary{% endif %}" type="submit">{% if linha.posicao %}Desistir{% elif linha.ocupadas == linha.aula.vagas %}Entrar na fila{% else %}Reservar{% endif %}</button>
+                        </form>
+                    {% elif not linha.posicao %}<span class="text-secondary">Encerrada</span>{% endif %}
+                {% endif %}
+                {% if eh_professor %}
+                <form method="post" action="{% url 'aula_cancelar' linha.aula.pk %}" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="acao" value="{% if linha.aula.cancelada %}reativar{% else %}cancelar{% endif %}">
+                    <button class="btn btn-sm btn-link" type="submit">{% if linha.aula.cancelada %}Reativar aula{% else %}Cancelar aula{% endif %}</button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+    {% empty %}
+        <tr><td colspan="3">A agenda ainda não foi liberada.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

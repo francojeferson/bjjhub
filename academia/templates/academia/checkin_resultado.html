@@ -7,7 +7,7 @@
         <p class="fs-4 mb-1">{{ entrada.membro.nome }}</p>
         <p class="mb-1">Faixa {{ entrada.membro.get_faixa_display|lower }}</p>
         <p class="mb-1">{{ entrada.momento|date:"d/m/Y H:i" }}</p>
-        {% if motivo %}<p class="fs-5">{{ motivo }}</p>{% elif situacao.meta %}<p>Aula {{ situacao.presencas }} de {{ situacao.meta }}</p>{% else %}<p>{{ situacao.presencas }} presenças na faixa</p>{% endif %}
+        {% if motivo %}<p class="fs-5">{{ motivo }}</p>{% elif situacao.meta and situacao.presencas >= situacao.meta %}<p>{{ situacao.presencas }} presenças: meta de {{ situacao.meta }} atingida</p>{% elif situacao.meta %}<p>Aula {{ situacao.presencas }} de {{ situacao.meta }}</p>{% else %}<p>{{ situacao.presencas }} presenças na faixa</p>{% endif %}
         {% if aviso %}<p class="alert alert-warning mt-3 mb-0">{{ aviso }}</p>{% endif %}
     </div>
 </div>

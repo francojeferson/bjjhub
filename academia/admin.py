@@ -5,12 +5,14 @@ from django.contrib import admin
 from . import regras
 from .models import (
     Academia,
+    Aula,
     Conteudo,
     Entrada,
     Graduacao,
     Membro,
     Pagamento,
     RegistroExercicio,
+    Reserva,
     Treino,
     Turma,
 )
@@ -71,4 +73,4 @@ class ConteudoAdmin(admin.ModelAdmin):
 
 
 # Para corrigir um pagamento ou uma graduação lançados por engano.
-admin.site.register([Pagamento, Graduacao, Turma])
+admin.site.register([Pagamento, Graduacao, Turma, Aula, Reserva])

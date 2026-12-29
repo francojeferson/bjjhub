@@ -98,7 +98,7 @@ class PixForm(forms.ModelForm):
 class TurmaForm(forms.ModelForm):
     class Meta:
         model = Turma
-        fields = ["nome", "dia", "inicio", "fim"]
+        fields = ["nome", "dia", "inicio", "fim", "vagas"]
         widgets = {
             "inicio": forms.TimeInput(attrs={"type": "time"}),
             "fim": forms.TimeInput(attrs={"type": "time"}),

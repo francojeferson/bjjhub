@@ -27,9 +27,11 @@ from .forms import (
     TurmaForm,
     exercicios_da_planilha,
 )
-from .models import Conteudo, Entrada, Faixa, Membro, Pagamento, Treino, Turma
-from .pix import codigo_pix
+from .models import Aula, Conteudo, Entrada, Faixa, Membro, Pagamento, Reserva, Treino, Turma
+from .pix import codigo_da_academia, qr_pix
 from .servicos import (
+    DIAS_MAXIMOS_DA_AGENDA,
+    ReservaBloqueada,
     alternar_trancamento,
     dias_com_entrada,
     elegibilidade_do_membro,
@@ -37,10 +39,12 @@ from .servicos import (
     importar_chamada,
     importar_membros,
     lancar_entrada,
+    liberar_agenda,
     presencas_na_faixa,
     presencas_por_mes,
     registrar_checkin,
     registrar_pagamento,
+    reservar,
     sessoes_intensas,
     taxas,
     turmas_de_hoje,
@@ -446,14 +450,12 @@ class TrancamentoView(ProfessorMixin, View):
 
 
 def _pix_do_membro(membro):
-    """O código para pagar 1 mês, ou "". Só para quem é cobrado e a academia que tem chave."""
-    academia = membro.academia
-    cobrado = membro.plano_valido_ate and not membro.trancado_desde and not membro.menor
-    if not (cobrado and academia.pix_chave and academia.pix_nome and academia.pix_cidade):
+    """O código para pagar 1 mês, ou "". Só para quem é cobrado."""
+    if not membro.plano_valido_ate or membro.trancado_desde or membro.menor:
         return ""
     ultimo = membro.pagamentos.first()
     valor = ultimo.valor / ultimo.meses if ultimo else None
-    return codigo_pix(academia.pix_chave, academia.pix_nome, academia.pix_cidade, valor)
+    return codigo_da_academia(membro.academia, valor)
 
 
 class MensalidadeView(MembroMixin, View):
@@ -464,13 +466,15 @@ class MensalidadeView(MembroMixin, View):
         rotulo, cor = regras.situacao_da_mensalidade(
             membro.trancado_desde, membro.plano_valido_ate, timezone.localdate()
         )
+        pix = _pix_do_membro(membro)
         contexto = {
             "rotulo": rotulo,
             "cor": cor,
             "menor": membro.menor,
             "pagamentos": membro.pagamentos.all(),
             "recado": RECADO_MENOR,
-            "pix": _pix_do_membro(membro),
+            "pix": pix,
+            "qr": qr_pix(pix) if pix else "",
         }
         return render(request, "academia/mensalidade.html", contexto)
 
@@ -533,3 +537,100 @@ class ChamadaView(ProfessorMixin, View):
                 f"e {bloqueios} bloqueio{'s' if bloqueios != 1 else ''}.",
             )
         return redirect("entradas")
+
+
+def _linha_da_agenda(aula, membro, presentes, professor):
+    reservas = list(aula.reservas.all())
+    ids = [reserva.membro_id for reserva in reservas]
+    posicao = ids.index(membro.pk) + 1 if membro.pk in ids else 0
+    nomes = [
+        (r.membro.nome, (r.membro_id, aula.data) in presentes, indice > aula.vagas)
+        for indice, r in enumerate(reservas, start=1)
+    ]
+    return {
+        "aula": aula,
+        "ocupadas": min(len(reservas), aula.vagas),
+        "fila": max(len(reservas) - aula.vagas, 0),
+        "posicao": posicao,
+        "espera": max(posicao - aula.vagas, 0),
+        "aberta": not aula.cancelada and not aula.comecou,
+        "nomes": nomes if professor else [],
+    }
+
+
+class AgendaView(MembroMixin, View):
+    def get(self, request):
+        academia = self.membro.academia
+        hoje = timezone.localdate()
+        professor = eh_professor(request.user)
+        aulas = (
+            Aula.objects.filter(turma__academia=academia, data__gte=hoje)
+            .select_related("turma")
+            .prefetch_related("reservas__membro")
+        )
+        presentes = set()
+        if professor:  # presença é a entrada liberada no dia da aula
+            entradas = Entrada.objects.filter(
+                membro__academia=academia, liberada=True, momento__date__gte=hoje
+            ).values_list("membro_id", "momento")
+            presentes = {(pk, timezone.localdate(momento)) for pk, momento in entradas}
+        linhas = [_linha_da_agenda(a, self.membro, presentes, professor) for a in aulas]
+        contexto = {"linhas": linhas, "maximo": DIAS_MAXIMOS_DA_AGENDA}
+        return render(request, "academia/agenda.html", contexto)
+
+
+class DaAgenda(MembroMixin, View):
+    def aula(self, pk):
+        aulas = Aula.objects.filter(turma__academia=self.membro.academia).select_related("turma")
+        return get_object_or_404(aulas, pk=pk)
+
+
+class ReservaView(DaAgenda):
+    def post(self, request, pk):
+        aula = self.aula(pk)
+        try:
+            posicao = reservar(aula, self.membro)
+        except ReservaBloqueada as erro:
+            motivo = _para_o_aluno(self.membro, str(erro))
+            messages.error(request, f"Reserva bloqueada. {motivo}")
+        except ValueError as erro:
+            messages.error(request, str(erro))
+        else:
+            if posicao > aula.vagas:
+                lugar = posicao - aula.vagas
+                messages.warning(request, f"Aula cheia: você é o {lugar}º na fila de espera.")
+            else:
+                messages.success(request, f"Vaga reservada: {aula}.")
+        return redirect("agenda")
+
+
+class CancelarReservaView(DaAgenda):
+    def post(self, request, pk):
+        aula = self.aula(pk)
+        if aula.comecou:
+            messages.error(request, "Esta aula já começou: a reserva não pode ser cancelada.")
+        else:
+            Reserva.objects.filter(aula=aula, membro=self.membro).delete()
+            messages.success(request, "Reserva cancelada.")
+        return redirect("agenda")
+
+
+class LiberarAgendaView(ProfessorMixin, View):
+    def post(self, request):
+        dias = request.POST.get("dias", "")
+        dias = int(dias) if dias.isascii() and dias.isdigit() and len(dias) <= 2 else 0
+        if not 1 <= dias <= DIAS_MAXIMOS_DA_AGENDA:
+            messages.error(request, f"Informe de 1 a {DIAS_MAXIMOS_DA_AGENDA} dias.")
+        else:
+            novas = liberar_agenda(self.membro.academia, dias)
+            messages.success(request, f"Agenda liberada: {novas} aulas novas.")
+        return redirect("agenda")
+
+
+class CancelarAulaView(ProfessorMixin, DaAgenda):
+    def post(self, request, pk):
+        aula = self.aula(pk)
+        aula.cancelada = request.POST.get("acao") != "reativar"
+        aula.save(update_fields=["cancelada"])
+        messages.success(request, "Aula cancelada." if aula.cancelada else "Aula reativada.")
+        return redirect("agenda")

@@ -24,6 +24,10 @@ if not SECRET_KEY:
 
 ALLOWED_HOSTS = _lista("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = _lista("DJANGO_CSRF_TRUSTED_ORIGINS")
+# O Render informa o endereço público do serviço nesta variável.
+if _render := os.getenv("RENDER_EXTERNAL_HOSTNAME", "").strip():
+    ALLOWED_HOSTS.append(_render)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{_render}")
 
 INSTALLED_APPS = [
     "django.contrib.admin",

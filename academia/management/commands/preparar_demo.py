@@ -5,6 +5,8 @@ from datetime import date, datetime, time, timedelta
 
 from django.conf import settings
 from django.contrib.auth.models import Group, User
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -12,6 +14,7 @@ from django.utils import timezone
 
 from academia.acesso import GRUPO_ALUNO, GRUPO_PROFESSOR
 from academia.models import Academia, Entrada, Membro, Pagamento, Treino, Turma
+from academia.servicos import liberar_agenda
 from ia import evasao
 from ia.models import Amostra
 
@@ -35,6 +38,22 @@ ALUNOS = [
 # Plano de cada aluno, em dias a partir de hoje: -8 mostra o aviso e -20, o bloqueio.
 PLANOS = {5: -20, 8: -8}
 TURMAS = [("Adulto noite", (0, 1, 2, 3, 4), 19, 20), ("Kids", (1, 3), 17, 18)]
+
+
+SENHA_PADRAO = "Demo!2026bjj"
+
+
+def _exigir_senha_propria(senha):
+    """Num servidor público, as contas de demonstração não podem usar a senha do README."""
+    try:
+        if senha == SENHA_PADRAO:
+            raise ValidationError("Essa é a senha do README.")
+        validate_password(senha, User(username="professor"))
+    except ValidationError as erro:
+        motivos = " ".join(erro.messages)
+        raise CommandError(
+            f"Fora do desenvolvimento, informe uma --senha forte. {motivos}"
+        ) from erro
 
 
 def _conta(login, grupo, senha):
@@ -65,16 +84,14 @@ def _historico(membro, ultimo, por_semana, sorteio):
 
 
 class Command(BaseCommand):
-    help = "Cria usuários, academia e dados fictícios e treina o modelo. Só com DJANGO_DEBUG=1."
+    help = "Cria usuários, academia e dados fictícios e treina o modelo de demonstração."
 
     def add_arguments(self, parser):
-        parser.add_argument("--senha", default="Demo!2026bjj", help="Senha das contas criadas.")
+        parser.add_argument("--senha", default=SENHA_PADRAO, help="Senha das contas criadas.")
 
     def handle(self, *args, senha, **options):
         if not settings.DEBUG:
-            raise CommandError(
-                "Recusado: este comando cria contas com senha conhecida. Use só em desenvolvimento."
-            )
+            _exigir_senha_propria(senha)
         with transaction.atomic():
             self._popular(senha)
         if not Amostra.objects.exists():
@@ -82,8 +99,9 @@ class Command(BaseCommand):
         evasao.treinar()
         if settings.MIDIA_DIR and settings.MIDIA_DIR.is_dir():
             call_command("importar_videos", stdout=self.stdout)
+        mostrada = senha if settings.DEBUG else "a que você informou"
         self.stdout.write(
-            f"Pronto. Contas: professor, aluno. Senha: {senha} (apenas em contas novas)."
+            f"Pronto. Contas: professor, aluno. Senha: {mostrada} (apenas em contas novas)."
         )
 
     def _popular(self, senha):
@@ -108,6 +126,7 @@ class Command(BaseCommand):
                 Turma.objects.create(
                     academia=academia, nome=nome, dia=dia, inicio=time(inicio), fim=time(fim)
                 )
+        liberar_agenda(academia, 7)
         Membro.objects.create(
             usuario=_conta("professor", GRUPO_PROFESSOR, senha),
             academia=academia,

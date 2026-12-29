@@ -245,3 +245,14 @@ class ImportarMembrosTest(TestCase):
         with self.assertRaises(ValueError):
             self.importar("Boa;01/01/2000;azul;0;;;\n")
         self.assertEqual(Membro.objects.count(), 1)
+
+
+class MetaDePresencaTest(TestCase):
+    def test_depois_da_meta_o_check_in_nao_conta_aula_91_de_65(self):
+        academia = criar_academia(latitude=LAT, longitude=LON)
+        aluno = criar_aluno(academia, faixa="azul", presencas_anteriores=90)
+        self.client.force_login(aluno.usuario)
+        dados = {"latitude": str(LAT), "longitude": str(LON), "precisao": "10"}
+        resposta = self.client.post(reverse("checkin"), dados, follow=True)
+        self.assertContains(resposta, "meta de 65 atingida")
+        self.assertNotContains(resposta, "Aula 91 de 65")

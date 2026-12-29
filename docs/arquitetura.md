@@ -28,7 +28,8 @@ As telas e a API chamam as mesmas funções. Cada regra existe em um único luga
 | Modelo | Papel |
 | --- | --- |
 | `Academia` | Equipe, local do check-in e registro oficial |
-| `Turma` | Dia e horário de aula. O check-in liga a entrada à turma |
+| `Turma` | Dia, horário e vagas. O check-in liga a entrada à turma |
+| `Aula`, `Reserva` | Aula liberada numa data e o lugar de cada aluno. A ordem de chegada define a fila |
 | `Pagamento` | Mensalidade recebida, registrada à mão |
 | `Graduacao` | Faixa ou grau recebido, gravado quando o membro muda |
 | `Cota` (app `consulta`) | Consultas à IBJJF e à CBJJ de cada usuário no mês |

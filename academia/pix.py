@@ -3,6 +3,8 @@
 import binascii
 import unicodedata
 
+import segno
+
 
 def _campo(ident, valor):
     return f"{ident}{len(valor):02d}{valor}"
@@ -11,6 +13,18 @@ def _campo(ident, valor):
 def _ascii(texto, tamanho):
     sem_acento = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
     return sem_acento.strip()[:tamanho]
+
+
+def qr_pix(codigo):
+    """QR code do código, como imagem SVG embutida na página: sem arquivo e sem serviço externo."""
+    return segno.make_qr(codigo, error="m").svg_data_uri(scale=5, border=4, light="white")
+
+
+def codigo_da_academia(academia, valor=None):
+    """O código Pix da academia, ou "" se faltar chave, nome ou cidade."""
+    if not (academia.pix_chave and academia.pix_nome and academia.pix_cidade):
+        return ""
+    return codigo_pix(academia.pix_chave, academia.pix_nome, academia.pix_cidade, valor)
 
 
 def codigo_pix(chave, nome, cidade, valor=None):

@@ -10,8 +10,7 @@
     {% if membro_atual.plano_valido_ate %} Plano válido até {{ membro_atual.plano_valido_ate|date:"d/m/Y" }}.{% endif %}</p>
     {% if pix %}
     <h2 class="h5">Pix copia e cola</h2>
-    <textarea class="form-control mb-2" id="pix" rows="3" readonly aria-label="Código Pix">{{ pix }}</textarea>
-    <button class="btn btn-outline-primary" type="button" data-copiar="#pix">Copiar código</button>
+    <div style="max-width: 24rem">{% include "academia/_pix.html" %}</div>
     <p class="text-secondary mt-2">Confira o nome de quem recebe no app do banco. Depois de pagar, avise o professor: a baixa é manual.</p>
     {% endif %}
     <div class="table-responsive">

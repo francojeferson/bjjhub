@@ -124,3 +124,31 @@ class ChamadaPorTxtTest(TestCase):
         arquivo.name = "chamada.txt"
         resposta = self.client.post(reverse("chamada"), {"arquivo": arquivo}, follow=True)
         self.assertContains(resposta, "1 presença e 1 bloqueio")
+
+
+class QrCodeDoPixTest(TestCase):
+    QR = '<img src="data:image/svg+xml'
+
+    def setUp(self):
+        self.academia = criar_academia(
+            pix_chave="chave@exemplo.com", pix_nome="Alfa", pix_cidade="Goiania"
+        )
+        self.professor = criar_professor(self.academia)
+        self.aluno = criar_aluno(self.academia, plano_valido_ate=timezone.localdate())
+
+    def test_aluno_ve_o_qr_junto_do_codigo(self):
+        self.client.force_login(self.aluno.usuario)
+        resposta = self.client.get(reverse("mensalidade"))
+        self.assertContains(resposta, self.QR)
+        self.assertContains(resposta, 'alt="QR code do Pix"')
+
+    def test_professor_confere_a_chave_na_tela_da_academia(self):
+        self.client.force_login(self.professor.usuario)
+        resposta = self.client.get(reverse("academia"))
+        self.assertContains(resposta, self.QR)
+        self.assertContains(resposta, "br.gov.bcb.pix")
+        self.academia.pix_chave = ""
+        self.academia.save()
+        resposta = self.client.get(reverse("academia"))
+        self.assertNotContains(resposta, self.QR)
+        self.assertNotContains(resposta, "br.gov.bcb.pix")

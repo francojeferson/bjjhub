@@ -16,9 +16,17 @@ O BJJHub responde 3 perguntas:
 - Um plano sem data de validade não tem cobrança.
 - **Trancar** pausa o vencimento. **Destrancar** devolve os dias parados.
 - Um menor de 18 anos precisa de um responsável no cadastro, e não vê a cobrança.
-- Se o professor gravar uma chave em **Academia**, o aluno vê um Pix copia e cola. A baixa continua manual.
+- Se o professor gravar uma chave em **Academia**, o aluno vê um Pix copia e cola e o QR code. A baixa continua manual.
 - Em **Entradas**, o professor pode importar a chamada de um TXT, com um nome por linha.
 - Cada aluno faz 10 consultas à IBJJF e à CBJJ por mês. O professor faz 30.
+
+## Agenda e reserva de aulas
+
+- O professor cadastra as turmas e as vagas em **Turmas**.
+- Em **Agenda**, o professor libera os próximos dias, até 60.
+- O aluno reserva o lugar. Sem vaga, o aluno entra na fila e sobe quando alguém desiste.
+- O aluno com a mensalidade bloqueada, ou com a matrícula trancada, não reserva.
+- O professor vê os nomes e quem já está presente, e pode cancelar uma aula.
 
 ## Os 3 serviços de IA
 
@@ -158,8 +166,20 @@ Criar o primeiro professor, no Admin (`/admin/`), com a conta do passo 3:
 
 O professor entra no app, grava a localização em **Academia** e cadastra os alunos em **Membros**.
 
-O comando `preparar_demo` se recusa a rodar com `DJANGO_DEBUG=0`, porque cria contas com senha conhecida.
+Com `DJANGO_DEBUG=0`, o comando `preparar_demo` exige uma `--senha` forte e diferente da senha deste README.
+
+### Demonstração no Render (plano gratuito)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/francojeferson/bjjhub)
+
+1. Clique no botão e entre no Render com a sua conta do GitHub.
+2. Informe `DEMO_SENHA`, a senha das contas `professor` e `aluno`. Use 8 caracteres ou mais, sem palavra comum.
+3. Informe `GROQ_API_KEY`, se quiser os 2 serviços da Groq.
+4. Clique em **Apply** e aguarde a publicação.
+
+Use essa publicação só para demonstração. O serviço dorme depois de 15 minutos sem acesso, e o primeiro acesso seguinte demora cerca de 1 minuto. Ao dormir, o serviço apaga o banco e recria os dados fictícios. Os vídeos não vão para o servidor.
 
 ## Mais
 
+- [Apresentação e demonstração](https://francojeferson.github.io/bjjhub/)
 - [Arquitetura](docs/arquitetura.md)
