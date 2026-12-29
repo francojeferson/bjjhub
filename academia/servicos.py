@@ -43,6 +43,16 @@ def presencas_na_faixa(membro):
     return membro.presencas_anteriores + dias_com_entrada(membro, membro.faixa_desde)
 
 
+def elegibilidade_do_membro(membro, hoje=None):
+    return regras.elegibilidade(
+        membro.faixa,
+        membro.nascimento,
+        membro.faixa_desde,
+        presencas_na_faixa(membro),
+        hoje or timezone.localdate(),
+    )
+
+
 def taxas(treino):
     """(TEP, TTP, TDP). No condicionamento, a média dos exercícios registrados."""
     if treino.tipo == Treino.Tipo.CONDICIONAMENTO:

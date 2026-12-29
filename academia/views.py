@@ -12,7 +12,7 @@ from django_tables2 import SingleTableMixin
 
 from ia.llm import ErroIA, extrair_treino
 
-from . import graficos, regras
+from . import graficos, regras, videos
 from .acesso import MembroMixin, ProfessorMixin, eh_professor, membro_do
 from .forms import (
     ArquivoForm,
@@ -22,9 +22,10 @@ from .forms import (
     TreinoForm,
     exercicios_da_planilha,
 )
-from .models import Entrada, Faixa, Membro, Treino
+from .models import Conteudo, Entrada, Faixa, Membro, Treino
 from .servicos import (
     dias_com_entrada,
+    elegibilidade_do_membro,
     exportar_presencas,
     importar_fc,
     importar_membros,
@@ -52,6 +53,9 @@ def inicio(request):
             )
             .distinct()
             .count()
+        )
+        contexto["elegiveis"] = sum(
+            elegibilidade_do_membro(m).elegivel for m in academia.membros.filter(ativo=True)
         )
     return render(request, "academia/inicio.html", contexto)
 
@@ -130,7 +134,7 @@ class CheckinView(MembroMixin, View):
 class CheckinResultadoView(MembroMixin, View):
     def get(self, request, pk):
         entrada = get_object_or_404(Entrada, pk=pk, membro=self.membro)
-        contexto = {"entrada": entrada, "presencas": presencas_na_faixa(self.membro)}
+        contexto = {"entrada": entrada, "situacao": elegibilidade_do_membro(self.membro)}
         return render(request, "academia/checkin_resultado.html", contexto)
 
 
@@ -256,6 +260,8 @@ class DiarioView(DoDiario):
             "de_outro": dono.pk != self.membro.pk,
             "treinos": treinos,
             "presencas_mes": dias_com_entrada(dono, hoje.replace(day=1)),
+            "situacao": elegibilidade_do_membro(dono, hoje),
+            "proxima_faixa": _rotulo(elegibilidade_do_membro(dono, hoje).proxima),
             "progredir": regras.sugerir_progressao(sessoes_intensas(dono)),
             "grafico": graficos.presencas(presencas_por_mes(dono)),
         }
@@ -327,3 +333,36 @@ class ImportarFcView(DoDiario):
             else:
                 messages.success(request, f"{total} medições importadas.")
         return redirect("treino", pk=treino.pk)
+
+
+def _rotulo(faixa):
+    return Faixa(faixa).label if faixa else ""
+
+
+class GraduacaoView(ProfessorMixin, View):
+    def get(self, request):
+        hoje = timezone.localdate()
+        linhas = []
+        for membro in self.membro.academia.membros.filter(ativo=True):
+            situacao = elegibilidade_do_membro(membro, hoje)
+            if situacao.proxima:
+                linhas.append((membro, situacao, _rotulo(situacao.proxima)))
+        linhas.sort(key=lambda linha: (not linha[1].elegivel, linha[0].nome))
+        return render(request, "academia/graduacao.html", {"linhas": linhas})
+
+
+@login_required
+def lista_de_videos(request):
+    itens = [
+        (conteudo, videos.caminho_do_video(conteudo) is not None)
+        for conteudo in Conteudo.objects.all()
+    ]
+    return render(request, "academia/videos.html", {"itens": itens})
+
+
+@login_required
+def arquivo_de_video(request, pk):
+    caminho = videos.caminho_do_video(get_object_or_404(Conteudo, pk=pk))
+    if caminho is None:
+        raise Http404
+    return videos.responder(request, caminho)

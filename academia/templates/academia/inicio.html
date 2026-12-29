@@ -15,6 +15,9 @@
         <div class="col-sm-4"><div class="card card-body">
             <span class="fs-2">{{ entradas_hoje }}</span> presentes hoje
         </div></div>
+        <div class="col-sm-4"><div class="card card-body">
+            <span class="fs-2">{{ elegiveis }}</span> <a href="{% url 'graduacao' %}">prontos para graduação ou a critério do professor</a>
+        </div></div>
         {% endif %}
     </div>
 {% else %}

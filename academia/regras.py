@@ -1,8 +1,74 @@
 """Regras com decisão: funções puras, sem banco e sem rede."""
 
 import math
+from dataclasses import dataclass, field
+
+from dateutil.relativedelta import relativedelta
 
 MARGEM_MAXIMA_GPS = 100  # metros: o que o erro do aparelho pode somar ao raio
+
+# Graduação: idade e tempo são da IBJJF (novembro de 2026); as metas de presença, da academia.
+ESCALA_INFANTIL = [
+    "branca",
+    "cinza-branca",
+    "cinza",
+    "cinza-preta",
+    "amarela-branca",
+    "amarela",
+    "amarela-preta",
+    "laranja-branca",
+    "laranja",
+    "laranja-preta",
+    "verde-branca",
+    "verde",
+    "verde-preta",
+]
+IDADE_DO_GRUPO = {"cinza": 4, "amarela": 7, "laranja": 10, "verde": 13}
+PROXIMA_ADULTA = {"branca": "azul", "azul": "roxa", "roxa": "marrom", "marrom": "preta"}
+IDADE_MINIMA = {"azul": 16, "roxa": 16, "marrom": 18, "preta": 19}
+MESES_NA_FAIXA = {"azul": 24, "roxa": 18, "marrom": 12}  # só vale a partir dos 18 anos
+METAS = {"branca": 35, "azul": 65, "roxa": 75, "marrom": 85}
+
+
+@dataclass
+class Elegibilidade:
+    proxima: str | None
+    presencas: int
+    meta: int | None = None
+    motivos: list = field(default_factory=list)
+
+    @property
+    def elegivel(self):
+        return self.proxima is not None and not self.motivos
+
+
+def elegibilidade(faixa, nascimento, faixa_desde, presencas, hoje):
+    """Se o membro pode ir para a próxima faixa. Exceções de campeões mundiais não entram."""
+    idade = hoje.year - nascimento.year  # fórmula da IBJJF
+    if idade < 16:
+        posicao = ESCALA_INFANTIL.index(faixa) if faixa in ESCALA_INFANTIL else None
+        if posicao is None or posicao + 1 >= len(ESCALA_INFANTIL):
+            return Elegibilidade(None, presencas)
+        proxima = ESCALA_INFANTIL[posicao + 1]
+        minima = IDADE_DO_GRUPO[proxima.split("-")[0]]
+        motivos = [f"Idade mínima: {minima} anos."] if idade < minima else []
+        return Elegibilidade(proxima, presencas, motivos=motivos)
+
+    # A partir dos 16 anos, quem está em faixa infantil vai para a azul.
+    proxima = PROXIMA_ADULTA.get(faixa) or ("azul" if faixa in ESCALA_INFANTIL else None)
+    if proxima is None:
+        return Elegibilidade(None, presencas)
+    meta = METAS[faixa if faixa in METAS else "branca"]
+    motivos = []
+    if idade < IDADE_MINIMA[proxima]:
+        motivos.append(f"Idade mínima: {IDADE_MINIMA[proxima]} anos.")
+    if idade >= 18 and faixa in MESES_NA_FAIXA:
+        liberada_em = faixa_desde + relativedelta(months=MESES_NA_FAIXA[faixa])
+        if hoje < liberada_em:
+            motivos.append(f"Tempo mínimo na faixa: até {liberada_em:%d/%m/%Y}.")
+    if presencas < meta:
+        motivos.append(f"Presenças: {presencas} de {meta}.")
+    return Elegibilidade(proxima, presencas, meta, motivos)
 
 
 def numero(texto, limite):

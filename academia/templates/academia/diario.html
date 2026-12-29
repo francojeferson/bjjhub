@@ -5,7 +5,12 @@
     <h1 class="h3 m-0">{% if de_outro %}Diário de {{ dono.nome }}{% else %}Meu treino{% endif %}</h1>
     <a class="btn btn-primary" href="{% if de_outro %}{% url 'treino_novo_membro' dono.pk %}{% else %}{% url 'treino_novo' %}{% endif %}">Registrar treino</a>
 </div>
-<p>Presenças no mês: <strong>{{ presencas_mes }}</strong></p>
+<p>Presenças no mês: <strong>{{ presencas_mes }}</strong>
+{% if proxima_faixa %} · Próxima faixa ({{ proxima_faixa|lower }}):
+    <strong>{% if situacao.elegivel %}{% if situacao.meta %}elegível{% else %}idade permite, o professor decide{% endif %}{% else %}ainda não{% endif %}</strong>
+    {% for motivo in situacao.motivos %}<span class="text-secondary">{{ motivo }}</span> {% endfor %}
+{% endif %}
+</p>
 {% if progredir %}
 <div class="alert alert-success">As últimas 3 sessões intensas tiveram boa técnica e pouco desconforto: é hora de aumentar uma variável (frequência, intensidade, velocidade, densidade, volume ou complexidade).</div>
 {% endif %}

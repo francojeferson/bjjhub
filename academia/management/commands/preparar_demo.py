@@ -5,6 +5,7 @@ from datetime import date, datetime, time, timedelta
 
 from django.conf import settings
 from django.contrib.auth.models import Group, User
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
@@ -74,6 +75,8 @@ class Command(BaseCommand):
         if not Amostra.objects.exists():
             Amostra.objects.bulk_create([Amostra(**linha) for linha in evasao.gerar_dados()])
         evasao.treinar()
+        if settings.MIDIA_DIR and settings.MIDIA_DIR.is_dir():
+            call_command("importar_videos", stdout=self.stdout)
         self.stdout.write(
             f"Pronto. Contas: professor, aluno. Senha: {senha} (apenas em contas novas)."
         )

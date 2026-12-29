@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Vídeos{% endblock %}
+{% block conteudo %}
+<h1 class="h3">Vídeos de treino</h1>
+{% regroup itens by 0.get_serie_display as series %}
+{% for serie in series %}
+    <h2 class="h5 mt-4">{{ serie.grouper }}</h2>
+    <div class="row g-3">
+    {% for conteudo, disponivel in serie.list %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100">
+                {% if disponivel %}
+                <video class="card-img-top" controls preload="none" playsinline src="{% url 'video_arquivo' conteudo.pk %}"></video>
+                {% endif %}
+                <div class="card-body">
+                    <p class="card-title fw-semibold mb-1">{{ conteudo.titulo }}</p>
+                    {% if not disponivel and conteudo.arquivo %}<p class="text-secondary small mb-1">O vídeo não está disponível neste computador.</p>{% endif %}
+                    {% if conteudo.link %}<a href="{{ conteudo.link }}" target="_blank" rel="noopener">Abrir link</a>{% endif %}
+                    {% if conteudo.credito %}<p class="small text-secondary mb-0">{{ conteudo.credito }}</p>{% endif %}
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+    </div>
+{% empty %}
+    <p>Nenhum vídeo cadastrado. O administrador cadastra pelo Admin ou pelo comando <code>importar_videos</code>.</p>
+{% endfor %}
+{% endblock %}
