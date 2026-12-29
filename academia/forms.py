@@ -4,7 +4,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 
 from .acesso import GRUPO_ALUNO
-from .models import Membro
+from .models import Academia, Membro
 
 DATA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
@@ -70,3 +70,38 @@ class MembroForm(forms.ModelForm):
             membro.usuario.groups.add(Group.objects.get(name=GRUPO_ALUNO))
         membro.save()
         return membro
+
+
+class CheckinForm(forms.Form):
+    # Texto livre de propósito: a validação fica em regras.numero, que nunca falha.
+    latitude = forms.CharField(required=False, widget=forms.HiddenInput)
+    longitude = forms.CharField(required=False, widget=forms.HiddenInput)
+    precisao = forms.CharField(required=False, widget=forms.HiddenInput)
+    foto = forms.FileField(
+        label="Foto (opcional)",
+        required=False,
+        widget=forms.FileInput(attrs={"accept": "image/*", "capture": "user"}),
+    )
+
+
+class LocalForm(forms.ModelForm):
+    class Meta:
+        model = Academia
+        fields = ["latitude", "longitude", "raio_m"]
+        widgets = {"latitude": forms.HiddenInput, "longitude": forms.HiddenInput}
+
+    def clean(self):
+        dados = super().clean()
+        if dados.get("latitude") is None or dados.get("longitude") is None:
+            raise forms.ValidationError("Permita o acesso à localização.")
+        return dados
+
+
+class ArquivoForm(forms.Form):
+    arquivo = forms.FileField(label="Arquivo CSV")
+
+    def clean_arquivo(self):
+        arquivo = self.cleaned_data["arquivo"]
+        if arquivo.size > 1_000_000:
+            raise forms.ValidationError("O arquivo tem mais de 1 MB.")
+        return arquivo

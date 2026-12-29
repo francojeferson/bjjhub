@@ -16,5 +16,16 @@
     <button class="btn btn-outline-primary" type="submit">Conferir registro</button>
 </form>
 {% endwith %}
-{% block extra %}{% endblock %}
+<hr>
+<h2 class="h5">Local do check-in</h2>
+<p>{% if academia.latitude is not None %}Localização gravada. Raio de {{ academia.raio_m }} m.{% else %}Ainda sem localização: o check-in fica bloqueado.{% endif %}</p>
+<p class="text-secondary">Use este botão quando você estiver na academia.</p>
+<form method="post" action="{% url 'academia_local' %}" data-localizar style="max-width: 16rem">
+    {% csrf_token %}
+    <input type="hidden" name="latitude">
+    <input type="hidden" name="longitude">
+    <label class="form-label" for="raio">Raio do check-in (metros)</label>
+    <input class="form-control mb-2" id="raio" type="number" name="raio_m" min="30" max="2000" value="{{ academia.raio_m }}">
+    <button class="btn btn-outline-primary" type="submit">Usar minha localização</button>
+</form>
 {% endblock %}

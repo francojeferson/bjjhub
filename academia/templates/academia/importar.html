@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load django_bootstrap5 %}
+{% block titulo %}Importar membros{% endblock %}
+{% block conteudo %}
+<div style="max-width: 36rem">
+    <h1 class="h3">Importar membros</h1>
+    <p>CSV separado por ponto e vírgula, com datas dd/mm/aaaa. Se uma linha tiver erro, nada é importado.</p>
+    <pre class="border rounded p-2">nome;nascimento;faixa;graus;faixa_desde;presencas_anteriores;plano_valido_ate
+Maria Exemplo;20/01/1995;azul;1;01/03/2025;30;31/12/2027</pre>
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% bootstrap_form form %}
+        {% bootstrap_button "Importar" button_type="submit" %}
+        <a class="btn btn-link" href="{% url 'membro_lista' %}">Cancelar</a>
+    </form>
+</div>
+{% endblock %}
