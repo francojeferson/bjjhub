@@ -97,13 +97,19 @@ class CheckinTest(TestCase):
             {"latitude": "abc"},
             {"latitude": "nan", "longitude": "inf"},
             {"latitude": "999"},
-            {"precisao": "-5", "latitude": "0"},
-            {"precisao": "1e999", "latitude": "0"},
         ]
         for dados in casos:
             with self.subTest(dados=dados):
                 self.assertContains(self.enviar(**dados), "BLOQUEADO")
         self.assertEqual(Entrada.objects.filter(liberada=True).count(), 0)
+
+    def test_precisao_invalida_nao_da_margem_de_gps(self):
+        fora = str(LAT + 0.0018)  # cerca de 200 m
+        for precisao in ("", "-5", "inf", "nan", "1e999"):
+            with self.subTest(precisao=precisao):
+                self.assertContains(self.enviar(latitude=fora, precisao=precisao), "BLOQUEADO")
+                self.assertContains(self.enviar(precisao=precisao), "LIBERADO")
+        self.assertContains(self.enviar(latitude=fora, precisao="80"), "LIBERADO")
 
     def test_foto_e_regravada_sem_metadados_e_reduzida(self):
         exif = Image.Exif()

@@ -2,7 +2,6 @@ from django import forms
 from django.contrib.auth.models import Group, User
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
-from django.utils import timezone
 
 from .acesso import GRUPO_ALUNO
 from .models import Academia, Membro, RegistroExercicio, Treino
@@ -113,12 +112,6 @@ class TreinoForm(forms.ModelForm):
         model = Treino
         fields = ["data", "tipo", "intensidade", "tep", "ttp", "tdp", "notas"]
         widgets = {"data": DATA, "notas": forms.Textarea(attrs={"rows": 2})}
-
-    def clean_data(self):
-        data = self.cleaned_data["data"]
-        if data > timezone.localdate():
-            raise forms.ValidationError("A data está no futuro.")
-        return data
 
 
 class ExercicioForm(forms.ModelForm):

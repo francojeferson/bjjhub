@@ -2,7 +2,7 @@
 {% block titulo %}Excluir membro{% endblock %}
 {% block conteudo %}
 <h1 class="h3">Excluir {{ object.nome }}?</h1>
-<p>As entradas e os treinos deste membro também serão excluídos.</p>
+<p>A conta de acesso, as entradas, as fotos e os treinos deste membro também serão excluídos.</p>
 <form method="post">
     {% csrf_token %}
     <button class="btn btn-danger" type="submit">Excluir</button>
