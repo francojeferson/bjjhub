@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load django_bootstrap5 %}
+{% block titulo %}Membro{% endblock %}
+{% block conteudo %}
+<div style="max-width: 36rem">
+    <h1 class="h3 mb-3">{% if object %}{{ object.nome }}{% else %}Novo membro{% endif %}</h1>
+    <form method="post">
+        {% csrf_token %}
+        {% bootstrap_form form %}
+        {% bootstrap_button "Salvar" button_type="submit" %}
+        <a class="btn btn-link" href="{% url 'membro_lista' %}">Cancelar</a>
+    </form>
+</div>
+{% endblock %}

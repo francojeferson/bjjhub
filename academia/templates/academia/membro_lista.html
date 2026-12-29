@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load render_table from django_tables2 %}
+{% block titulo %}Membros{% endblock %}
+{% block conteudo %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 m-0">Membros</h1>
+    <a class="btn btn-primary" href="{% url 'membro_criar' %}">Novo membro</a>
+</div>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-sm-5">
+        <input class="form-control" name="q" value="{{ request.GET.q }}" placeholder="Nome ou usuário" aria-label="Nome ou usuário">
+    </div>
+    <div class="col-sm-3">
+        <select class="form-select" name="faixa" aria-label="Faixa">
+            <option value="">Todas as faixas</option>
+            {% for valor, rotulo in faixas %}
+            <option value="{{ valor }}" {% if request.GET.faixa == valor %}selected{% endif %}>{{ rotulo }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-sm-2">
+        <select class="form-select" name="ativo" aria-label="Situação">
+            <option value="">Todos</option>
+            <option value="sim" {% if request.GET.ativo == "sim" %}selected{% endif %}>Ativos</option>
+            <option value="nao" {% if request.GET.ativo == "nao" %}selected{% endif %}>Inativos</option>
+        </select>
+    </div>
+    <div class="col-sm-2"><button class="btn btn-outline-secondary w-100" type="submit">Filtrar</button></div>
+</form>
+<div class="table-responsive">{% render_table table %}</div>
+{% endblock %}
