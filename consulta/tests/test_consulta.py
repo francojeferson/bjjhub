@@ -54,8 +54,8 @@ def ibjjf_preta(termo):
 
 class SituacoesTest(SimpleTestCase):
     def test_um_unico_registro_com_todas_as_palavras_e_valido(self):
-        with respondendo(pretas("Bruno da Silva Malfacine")):
-            resultado = ibjjf_preta("bruno malfacine")
+        with respondendo(pretas("Rui da Silva Exemplar")):
+            resultado = ibjjf_preta("rui exemplar")
         self.assertEqual(resultado.situacao, Situacao.VALIDO)
         self.assertEqual(resultado.candidatos[0]["faixa"], "Preta 4º grau")
         self.assertEqual(resultado.candidatos[0]["equipe"], "Equipe 1")
@@ -65,8 +65,8 @@ class SituacoesTest(SimpleTestCase):
             self.assertEqual(ibjjf_preta("joão souza").situacao, Situacao.VARIOS)
 
     def test_uma_palavra_lista_candidatos_sem_veredito(self):
-        with respondendo(pretas("Bruno da Silva Malfacine")):
-            self.assertEqual(ibjjf_preta("malfacine").situacao, Situacao.CANDIDATOS)
+        with respondendo(pretas("Rui da Silva Exemplar")):
+            self.assertEqual(ibjjf_preta("exemplar").situacao, Situacao.CANDIDATOS)
 
     def test_mais_paginas_sem_correspondencia_pede_refino(self):
         with respondendo(pretas("Outro Nome", total=40)):
@@ -88,7 +88,7 @@ class SituacoesTest(SimpleTestCase):
         ]
         for erro in erros:
             with self.subTest(repr(erro)[:40]), respondendo(erro):
-                resultado = ibjjf_preta("bruno malfacine")
+                resultado = ibjjf_preta("rui exemplar")
                 self.assertEqual(resultado.situacao, Situacao.INDISPONIVEL)
                 self.assertEqual(resultado.candidatos, [])
 
@@ -162,17 +162,17 @@ class CarimboTest(TestCase):
         self.assertEqual(self.academia.situacao, Situacao.VALIDO)
 
     def test_conferir_faixa_preta_do_membro(self):
-        membro = criar_membro(self.academia, "Bruno Malfacine", faixa="preta")
-        with respondendo(pretas("Bruno da Silva Malfacine")):
+        membro = criar_membro(self.academia, "Rui Exemplar", faixa="preta")
+        with respondendo(pretas("Rui da Silva Exemplar")):
             servicos.conferir_faixa_preta(membro)
         membro.refresh_from_db()
         self.assertEqual(membro.situacao_faixa_preta, Situacao.VALIDO)
 
     def test_tela_de_consulta_mostra_o_veredito(self):
         self.client.force_login(self.professor.usuario)
-        with respondendo(pretas("Bruno da Silva Malfacine")):
+        with respondendo(pretas("Rui da Silva Exemplar")):
             resposta = self.client.get(
-                reverse("consulta"), {"tipo": "faixa_preta", "termo": "bruno malfacine"}
+                reverse("consulta"), {"tipo": "faixa_preta", "termo": "rui exemplar"}
             )
         self.assertContains(resposta, "VÁLIDO")
         self.assertContains(resposta, "SEM CONSULTA")
