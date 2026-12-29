@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titulo %}Entradas{% endblock %}
+{% block conteudo %}
+<h1 class="h3">Entradas de {{ dia|date:"d/m/Y" }}</h1>
+<form method="get" class="d-flex gap-2 mb-3" style="max-width: 20rem">
+    <input class="form-control" type="date" name="data" value="{{ dia|date:'Y-m-d' }}" aria-label="Dia">
+    <button class="btn btn-outline-secondary" type="submit">Ver</button>
+</form>
+<div class="table-responsive">
+<table class="table align-middle">
+    <thead><tr><th scope="col">Hora</th><th scope="col">Membro</th><th scope="col">Resultado</th><th scope="col">Distância</th><th scope="col">Foto</th></tr></thead>
+    <tbody>
+    {% for e in entradas %}
+        <tr>
+            <td>{{ e.momento|date:"H:i" }}</td>
+            <td>{{ e.membro.nome }}</td>
+            <td>
+                <span class="badge {% if e.liberada %}text-bg-success{% else %}text-bg-danger{% endif %}">{% if e.liberada %}LIBERADO{% else %}BLOQUEADO{% endif %}</span>
+                {{ e.motivo }}
+            </td>
+            <td>{% if e.distancia_m is not None %}{{ e.distancia_m }} m{% endif %}</td>
+            <td>{% if e.foto %}<a href="{% url 'entrada_foto' e.pk %}" target="_blank" rel="noopener">Ver</a>{% endif %}</td>
+        </tr>
+    {% empty %}
+        <tr><td colspan="5">Nenhuma entrada neste dia.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+<form method="post" action="{% url 'entrada_lancar' %}" class="d-flex gap-2 mb-4" style="max-width: 28rem">
+    {% csrf_token %}
+    <select class="form-select" name="membro" aria-label="Membro" required>
+        <option value="">Lançar entrada de hoje para...</option>
+        {% for m in membros %}<option value="{{ m.pk }}">{{ m.nome }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-outline-primary" type="submit">Lançar</button>
+</form>
+<h2 class="h5">Exportar presenças</h2>
+<form method="get" action="{% url 'presencas_csv' %}" class="row g-2" style="max-width: 32rem">
+    <div class="col"><label class="form-label" for="inicio">De</label><input class="form-control" type="date" id="inicio" name="inicio" value="{{ inicio_mes|date:'Y-m-d' }}"></div>
+    <div class="col"><label class="form-label" for="fim">Até</label><input class="form-control" type="date" id="fim" name="fim" value="{{ dia|date:'Y-m-d' }}"></div>
+    <div class="col-auto align-self-end"><button class="btn btn-outline-secondary" type="submit">Baixar CSV</button></div>
+</form>
+{% endblock %}

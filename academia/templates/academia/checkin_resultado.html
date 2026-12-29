@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}Check-in{% endblock %}
+{% block conteudo %}
+<div class="card mx-auto text-center {% if entrada.liberada %}text-bg-success{% else %}text-bg-danger{% endif %}" style="max-width: 24rem">
+    <div class="card-body py-5">
+        <p class="display-5 fw-bold">{% if entrada.liberada %}LIBERADO{% else %}BLOQUEADO{% endif %}</p>
+        <p class="fs-4 mb-1">{{ entrada.membro.nome }}</p>
+        <p class="mb-1">Faixa {{ entrada.membro.get_faixa_display|lower }}</p>
+        <p class="mb-1">{{ entrada.momento|date:"d/m/Y H:i" }}</p>
+        {% if entrada.motivo %}<p class="fs-5">{{ entrada.motivo }}</p>{% else %}<p>{{ presencas }} presenças na faixa</p>{% endif %}
+    </div>
+</div>
+{% if not entrada.liberada %}<p class="text-center mt-3"><a href="{% url 'checkin' %}">Tentar de novo</a></p>{% endif %}
+{% endblock %}
