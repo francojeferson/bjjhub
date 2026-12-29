@@ -2,6 +2,7 @@
 
 import io
 import uuid
+from collections import defaultdict
 from datetime import datetime, timedelta
 
 import pandas as pd
@@ -14,8 +15,10 @@ from django.db.models.functions import TruncDate
 from django.utils import timezone
 from PIL import Image, ImageOps
 
+from consulta.fontes import palavras
+
 from . import regras
-from .models import AmostraFC, Entrada, Faixa, Membro, Pagamento, Treino
+from .models import Entrada, Faixa, Membro, Pagamento, Treino
 
 
 def ler_texto(arquivo):
@@ -139,6 +142,45 @@ def lancar_entrada(membro, usuario):
         motivo=motivo or "Lançada pelo professor.",
         lancada_por=usuario,
     )
+
+
+def importar_chamada(arquivo, academia, usuario):
+    """TXT com um nome por linha. Confere todos os nomes antes de gravar.
+
+    Devolve (presenças, bloqueios). Quem já tem presença hoje não ganha outra.
+    """
+    try:
+        linhas = ler_texto(arquivo).splitlines()
+    except UnicodeDecodeError as erro:
+        raise ValueError("Envie um arquivo de texto.") from erro
+    nomes = [(numero, linha) for numero, linha in enumerate(linhas, start=1) if linha.strip()]
+    if not nomes:
+        raise ValueError("O arquivo não tem nenhum nome.")
+    if len(nomes) > 500:
+        raise ValueError("Use no máximo 500 nomes por arquivo.")
+    por_nome = defaultdict(list)
+    for membro in academia.membros.filter(ativo=True):
+        por_nome[" ".join(palavras(membro.nome))].append(membro)
+    membros = []
+    for numero, nome in nomes:
+        achados = por_nome.get(" ".join(palavras(nome)), [])
+        if len(achados) != 1:
+            motivo = "há mais de um membro" if achados else "não há membro ativo"
+            raise ValueError(f"Linha {numero}: {motivo} com este nome. Nada foi gravado.")
+        membros.append(achados[0])
+    presentes = set(
+        Entrada.objects.filter(
+            membro__academia=academia, liberada=True, momento__date=timezone.localdate()
+        ).values_list("membro_id", flat=True)
+    )
+    with transaction.atomic():
+        entradas = [
+            lancar_entrada(membro, usuario)
+            for membro in dict.fromkeys(membros)
+            if membro.pk not in presentes
+        ]
+    liberadas = sum(entrada.liberada for entrada in entradas)
+    return liberadas, len(entradas) - liberadas
 
 
 @transaction.atomic
@@ -315,22 +357,3 @@ def presencas_por_mes(membro, meses=6):
     return [
         (f"{m:02d}/{a}", sum(1 for d in dias if (d.year, d.month) == (a, m))) for a, m in periodo
     ]
-
-
-def importar_fc(treino, arquivo):
-    """TXT com um batimento por linha. Valida tudo e substitui as amostras do treino."""
-    try:
-        linhas = [linha.strip() for linha in ler_texto(arquivo).splitlines() if linha.strip()]
-    except UnicodeDecodeError as erro:
-        raise ValueError("Envie um arquivo de texto.") from erro
-    if not linhas or len(linhas) > 10_000:
-        raise ValueError("O arquivo deve ter de 1 a 10000 linhas com um número cada.")
-    for numero, linha in enumerate(linhas, start=1):
-        if not (linha.isdigit() and len(linha) <= 3 and 30 <= int(linha) <= 250):
-            raise ValueError(f"Linha {numero}: use um inteiro de 30 a 250. Nada foi gravado.")
-    with transaction.atomic():
-        treino.amostras_fc.all().delete()
-        AmostraFC.objects.bulk_create(
-            [AmostraFC(treino=treino, ordem=i, bpm=int(v)) for i, v in enumerate(linhas, start=1)]
-        )
-    return len(linhas)

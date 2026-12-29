@@ -1,4 +1,3 @@
-import io
 import json
 from datetime import timedelta
 from unittest.mock import patch
@@ -8,7 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from academia import regras, servicos
-from academia.models import AmostraFC, RegistroExercicio, Treino
+from academia.models import RegistroExercicio, Treino
 
 from .base import criar_academia, criar_aluno, criar_professor
 
@@ -16,9 +15,6 @@ BOA, RUIM = (8, 3, 6), (7, 3, 6)  # (TTP, TDP, TEP)
 
 
 class RegrasDoTreinoTest(SimpleTestCase):
-    def test_frequencia_cardiaca_maxima(self):
-        self.assertAlmostEqual(regras.fc_maxima(35), 181.8, delta=0.1)
-
     def test_progressao_pede_tres_sessoes_boas(self):
         self.assertFalse(regras.sugerir_progressao([BOA, BOA]))
         self.assertTrue(regras.sugerir_progressao([BOA, BOA, BOA]))
@@ -127,14 +123,9 @@ class DiarioTest(TestCase):
         resposta = self.client.get(reverse("diario"))
         self.assertContains(resposta, "aumentar uma variável")
 
-    def test_txt_de_frequencia_cardiaca_e_tudo_ou_nada(self):
-        treino = self.condicionamento()
-        for conteudo in (b"120\n999\n", b"120\nabc\n", b"", b"\xff\xfe\x00"):
-            with self.subTest(conteudo), self.assertRaises(ValueError):
-                servicos.importar_fc(treino, io.BytesIO(conteudo))
-        self.assertEqual(AmostraFC.objects.count(), 0)
-        self.assertEqual(servicos.importar_fc(treino, io.BytesIO(b"120\r\n\r\n150\r\n")), 2)
-        self.assertEqual(servicos.importar_fc(treino, io.BytesIO(b"130\n")), 1)
-        self.assertEqual(list(treino.amostras_fc.values_list("bpm", flat=True)), [130])
-        resposta = self.client.get(reverse("treino", args=[treino.pk]))
-        self.assertContains(resposta, "plotly")
+    def test_tabela_de_exercicios_tem_uma_coluna_por_campo(self):
+        resposta = self.client.get(reverse("treino_novo"))
+        cabecalho = resposta.content.decode().split("<thead>")[1].split("</thead>")[0]
+        self.assertEqual(
+            cabecalho.count("<th>"), len(resposta.context["exercicios"].forms[0].visible_fields())
+        )

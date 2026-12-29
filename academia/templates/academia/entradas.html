@@ -36,6 +36,14 @@
     </select>
     <button class="btn btn-outline-primary" type="submit">Lançar</button>
 </form>
+<form method="post" action="{% url 'chamada' %}" enctype="multipart/form-data" class="mb-4" style="max-width: 28rem">
+    {% csrf_token %}
+    <label class="form-label" for="chamada">Chamada por arquivo (TXT com um nome por linha)</label>
+    <div class="d-flex gap-2">
+        <input class="form-control" type="file" id="chamada" name="arquivo" accept=".txt,text/plain" required>
+        <button class="btn btn-outline-primary" type="submit">Importar</button>
+    </div>
+</form>
 <h2 class="h5">Exportar presenças</h2>
 <form method="get" action="{% url 'presencas_csv' %}" class="row g-2" style="max-width: 32rem">
     <div class="col"><label class="form-label" for="inicio">De</label><input class="form-control" type="date" id="inicio" name="inicio" value="{{ inicio_mes|date:'Y-m-d' }}"></div>

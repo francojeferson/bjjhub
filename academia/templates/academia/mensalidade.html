@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block titulo %}Mensalidade{% endblock %}
 {% block conteudo %}
 <h1 class="h3">Minha mensalidade</h1>
@@ -7,6 +8,12 @@
 {% else %}
     <p><span class="badge text-bg-{{ cor }}">{{ rotulo }}</span>
     {% if membro_atual.plano_valido_ate %} Plano válido até {{ membro_atual.plano_valido_ate|date:"d/m/Y" }}.{% endif %}</p>
+    {% if pix %}
+    <h2 class="h5">Pix copia e cola</h2>
+    <textarea class="form-control mb-2" id="pix" rows="3" readonly aria-label="Código Pix">{{ pix }}</textarea>
+    <button class="btn btn-outline-primary" type="button" data-copiar="#pix">Copiar código</button>
+    <p class="text-secondary mt-2">Confira o nome de quem recebe no app do banco. Depois de pagar, avise o professor: a baixa é manual.</p>
+    {% endif %}
     <div class="table-responsive">
     <table class="table">
         <thead><tr><th scope="col">Data</th><th scope="col">Valor</th><th scope="col">Forma</th><th scope="col">Meses</th><th scope="col">Válido até</th></tr></thead>
@@ -21,3 +28,4 @@
     </div>
 {% endif %}
 {% endblock %}
+{% block scripts %}<script src="{% static 'copiar.js' %}" defer></script>{% endblock %}

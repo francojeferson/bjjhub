@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.utils import timezone
 
@@ -49,6 +49,11 @@ class Situacao(models.TextChoices):
     SEM_CONSULTA = "sem_consulta", "SEM CONSULTA"
 
 
+SEM_ESPACO_NEM_ACENTO = RegexValidator(
+    r"^[!-~]*$", "A chave não tem espaços nem acentos. Telefone: +55 e o número."
+)
+
+
 class Academia(models.Model):
     nome = models.CharField("nome", max_length=100)
     cidade = models.CharField("cidade", max_length=80, blank=True)
@@ -69,6 +74,11 @@ class Academia(models.Model):
     registro_externo = models.PositiveIntegerField("registro na fonte", null=True, blank=True)
     situacao = models.CharField("situação", max_length=20, blank=True, choices=Situacao.choices)
     conferida_em = models.DateTimeField(null=True, blank=True)
+    pix_chave = models.CharField(
+        "chave Pix", max_length=77, blank=True, validators=[SEM_ESPACO_NEM_ACENTO]
+    )
+    pix_nome = models.CharField("nome de quem recebe", max_length=25, blank=True)
+    pix_cidade = models.CharField("cidade de quem recebe", max_length=15, blank=True)
 
     class Meta:
         ordering = ["nome"]
@@ -306,9 +316,6 @@ class RegistroExercicio(models.Model):
         "nível", default=1, validators=[MinValueValidator(1), MaxValueValidator(3)]
     )
     repeticoes = models.PositiveIntegerField("repetições (pior série)")
-    batimentos = models.PositiveSmallIntegerField(
-        null=True, blank=True, validators=[MinValueValidator(30), MaxValueValidator(250)]
-    )
     tep = models.PositiveSmallIntegerField("TEP", validators=ESCALA)
     ttp = models.PositiveSmallIntegerField("TTP", validators=ESCALA)
     tdp = models.PositiveSmallIntegerField("TDP", validators=ESCALA)
@@ -318,15 +325,6 @@ class RegistroExercicio(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["treino", "exercicio"], name="um_por_exercicio")
         ]
-
-
-class AmostraFC(models.Model):
-    treino = models.ForeignKey(Treino, on_delete=models.CASCADE, related_name="amostras_fc")
-    ordem = models.PositiveIntegerField()
-    bpm = models.PositiveSmallIntegerField()
-
-    class Meta:
-        ordering = ["ordem"]
 
 
 class Conteudo(models.Model):

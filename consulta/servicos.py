@@ -3,20 +3,30 @@
 from django.db.models import F
 from django.utils import timezone
 
+from academia.acesso import eh_professor
 from academia.models import Situacao
 
 from .fontes import consultar, validar
 from .models import Cota
 
 LIMITE_MENSAL = 10  # consultas à IBJJF e à CBJJ por usuário
+FATOR_DO_PROFESSOR = 3
+
+
+def limite_mensal(usuario):
+    return LIMITE_MENSAL * (FATOR_DO_PROFESSOR if eh_professor(usuario) else 1)
 
 
 class LimiteDeConsultas(Exception):
+    def __init__(self, limite):
+        super().__init__(limite)
+        self.limite = limite
+
     def __str__(self):
         hoje = timezone.localdate()
         volta = hoje.replace(year=hoje.year + hoje.month // 12, month=hoje.month % 12 + 1, day=1)
         return (
-            f"Você já usou as {LIMITE_MENSAL} consultas deste mês. Elas voltam em {volta:%d/%m/%Y}."
+            f"Você já usou as {self.limite} consultas deste mês. Elas voltam em {volta:%d/%m/%Y}."
         )
 
 
@@ -26,15 +36,16 @@ def _mes():
 
 def consultas_restantes(usuario):
     cota = Cota.objects.filter(usuario=usuario, mes=_mes()).first()
-    return LIMITE_MENSAL - cota.usadas if cota else LIMITE_MENSAL
+    return max(limite_mensal(usuario) - (cota.usadas if cota else 0), 0)
 
 
 def gastar_consulta(usuario):
     """Conta 1 consulta do mês. A condição vai no UPDATE: 2 cliques não passam do limite."""
     cota, _ = Cota.objects.get_or_create(usuario=usuario, mes=_mes())
-    livre = Cota.objects.filter(pk=cota.pk, usadas__lt=LIMITE_MENSAL)
+    limite = limite_mensal(usuario)
+    livre = Cota.objects.filter(pk=cota.pk, usadas__lt=limite)
     if not livre.update(usadas=F("usadas") + 1):
-        raise LimiteDeConsultas
+        raise LimiteDeConsultas(limite)
 
 
 def consultar_com_cota(usuario, tipo, termo):

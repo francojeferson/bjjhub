@@ -16,7 +16,9 @@ O BJJHub responde 3 perguntas:
 - Um plano sem data de validade não tem cobrança.
 - **Trancar** pausa o vencimento. **Destrancar** devolve os dias parados.
 - Um menor de 18 anos precisa de um responsável no cadastro, e não vê a cobrança.
-- Cada usuário faz 10 consultas à IBJJF e à CBJJ por mês.
+- Se o professor gravar uma chave em **Academia**, o aluno vê um Pix copia e cola. A baixa continua manual.
+- Em **Entradas**, o professor pode importar a chamada de um TXT, com um nome por linha.
+- Cada aluno faz 10 consultas à IBJJF e à CBJJ por mês. O professor faz 30.
 
 ## Os 3 serviços de IA
 
@@ -102,7 +104,7 @@ Entrada inválida, que devolve 400 com o erro de cada campo:
 | 401 | Sem token ou token vencido |
 | 403 | O seu papel não permite a operação |
 | 404 | O registro não existe na sua academia |
-| 429 | Requisições demais (aguarde um minuto), ou as 10 consultas do mês acabaram |
+| 429 | Requisições demais (aguarde um minuto), ou as consultas do mês acabaram |
 | 502 | O serviço de IA externo respondeu errado |
 | 503 | Falta a chave da Groq ou o modelo ainda não foi treinado |
 | 504 | O serviço de IA externo demorou |

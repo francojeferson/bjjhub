@@ -89,7 +89,15 @@ class Command(BaseCommand):
     def _popular(self, senha):
         academia, _ = Academia.objects.get_or_create(
             nome="Academia Demonstração",
-            defaults={"cidade": "Goiânia", "latitude": -16.6869, "longitude": -49.2648},
+            defaults={
+                "cidade": "Goiânia",
+                "latitude": -16.6869,
+                "longitude": -49.2648,
+                # Chave fictícia: o domínio .example não existe, então ninguém paga de verdade.
+                "pix_chave": "pix@bjjhub.example",
+                "pix_nome": "Academia Demonstracao",
+                "pix_cidade": "Goiania",
+            },
         )
         if academia.membros.exists():
             return

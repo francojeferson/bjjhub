@@ -25,6 +25,7 @@ def consulta(request):
         except servicos.LimiteDeConsultas as erro:
             messages.error(request, str(erro))
     contexto["restantes"] = servicos.consultas_restantes(request.user)
+    contexto["limite"] = servicos.limite_mensal(request.user)
     return render(request, "consulta/consulta.html", contexto)
 
 
@@ -44,6 +45,7 @@ def rankings(request):
     except servicos.LimiteDeConsultas as erro:
         messages.error(request, str(erro))
     contexto["restantes"] = servicos.consultas_restantes(request.user)
+    contexto["limite"] = servicos.limite_mensal(request.user)
     return render(request, "consulta/ranking.html", contexto)
 
 

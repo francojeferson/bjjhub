@@ -105,7 +105,7 @@ def _validar(serializer_class, request):
 
 
 class ConsultaView(APIView):
-    throttle_scope = "consulta"  # 20 por minuto, além da cota de 10 por mês
+    throttle_scope = "consulta"  # 20 por minuto, além da cota mensal
 
     @extend_schema(
         summary="Consultar faixa-preta ou equipe na IBJJF e na CBJJ",

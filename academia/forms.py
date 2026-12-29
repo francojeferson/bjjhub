@@ -83,6 +83,18 @@ class PagamentoForm(forms.ModelForm):
         fields = ["valor", "forma", "meses"]
 
 
+class PixForm(forms.ModelForm):
+    class Meta:
+        model = Academia
+        fields = ["pix_chave", "pix_nome", "pix_cidade"]
+
+    def clean(self):
+        dados = super().clean()
+        if dados.get("pix_chave") and not (dados.get("pix_nome") and dados.get("pix_cidade")):
+            raise forms.ValidationError("Com a chave, informe o nome de quem recebe e a cidade.")
+        return dados
+
+
 class TurmaForm(forms.ModelForm):
     class Meta:
         model = Turma
@@ -138,7 +150,7 @@ class TreinoForm(forms.ModelForm):
 class ExercicioForm(forms.ModelForm):
     class Meta:
         model = RegistroExercicio
-        fields = ["exercicio", "nivel", "repeticoes", "batimentos", "tep", "ttp", "tdp"]
+        fields = ["exercicio", "nivel", "repeticoes", "tep", "ttp", "tdp"]
 
 
 Exercicios = forms.inlineformset_factory(

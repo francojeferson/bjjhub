@@ -39,7 +39,7 @@ class CotaDeConsultasTest(TestCase):
         for _ in range(10):
             self.consultar()
         self.client.force_login(self.professor.usuario)
-        self.assertContains(self.consultar(), "Restam 9 de 10")
+        self.assertContains(self.consultar(), "Restam 29 de 30")  # o professor tem o triplo
         with patch("consulta.servicos.timezone.localdate", return_value=date(2099, 2, 3)):
             self.assertEqual(servicos.consultas_restantes(self.aluno.usuario), 10)
 
@@ -52,16 +52,16 @@ class CotaDeConsultasTest(TestCase):
         api = APIClient()
         api.force_authenticate(self.professor.usuario)
         self.client.force_login(self.professor.usuario)
-        for _ in range(4):
+        for _ in range(10):
             self.assertEqual(api.get("/api/v1/consulta/", CONSULTA).status_code, 200)
-        for _ in range(3):
+        for _ in range(10):
             self.client.get(reverse("ranking"), {"o": "equipe", "nome": "alfa"})
-        for _ in range(3):
+        for _ in range(10):
             self.client.post(reverse("conferir_academia"))
         chamadas = self.rede.call_count
         resposta = api.get("/api/v1/consulta/", CONSULTA)
         self.assertEqual(resposta.status_code, 429)
-        self.assertIn("10 consultas", resposta.data["detail"])
+        self.assertIn("30 consultas", resposta.data["detail"])
         ranking = self.client.get(reverse("ranking"), {"o": "equipe", "nome": "alfa"})
         self.assertContains(ranking, "Você já usou")
         conferencia = self.client.post(reverse("conferir_academia"), follow=True)

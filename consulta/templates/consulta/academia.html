@@ -28,4 +28,19 @@
     <input class="form-control mb-2" id="raio" type="number" name="raio_m" min="30" max="2000" value="{{ academia.raio_m }}">
     <button class="btn btn-outline-primary" type="submit">Usar minha localização</button>
 </form>
+<hr>
+<h2 class="h5">Pix da mensalidade (opcional)</h2>
+<p class="text-secondary">Com a chave, o aluno vê um Pix copia e cola. A baixa continua manual. Prefira uma chave aleatória: ela vai aberta dentro do código. Para desligar, apague a chave. CPF e CNPJ: só números. Telefone: +55 e o número.</p>
+{% with academia=membro_atual.academia %}
+<form method="post" action="{% url 'academia_pix' %}" style="max-width: 24rem">
+    {% csrf_token %}
+    <label class="form-label" for="pix_chave">Chave Pix</label>
+    <input class="form-control mb-2" id="pix_chave" name="pix_chave" maxlength="77" value="{{ academia.pix_chave }}">
+    <label class="form-label" for="pix_nome">Nome de quem recebe</label>
+    <input class="form-control mb-2" id="pix_nome" name="pix_nome" maxlength="25" value="{{ academia.pix_nome }}">
+    <label class="form-label" for="pix_cidade">Cidade de quem recebe</label>
+    <input class="form-control mb-2" id="pix_cidade" name="pix_cidade" maxlength="15" value="{{ academia.pix_cidade }}">
+    <button class="btn btn-outline-primary" type="submit">Gravar Pix</button>
+</form>
+{% endwith %}
 {% endblock %}

@@ -4,7 +4,7 @@
 {% block conteudo %}
 <h1 class="h3">Consulta IBJJF e CBJJ</h1>
 <p><a href="{% url 'ranking' %}">Procurar nos rankings</a></p>
-<p class="text-secondary">Restam {{ restantes }} de 10 consultas neste mês.</p>
+<p class="text-secondary">Restam {{ restantes }} de {{ limite }} consultas neste mês.</p>
 <form method="get" style="max-width: 32rem">
     {% bootstrap_form form %}
     {% bootstrap_button "Consultar" button_type="submit" %}

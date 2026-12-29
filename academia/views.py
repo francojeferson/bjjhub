@@ -22,17 +22,19 @@ from .forms import (
     LocalForm,
     MembroForm,
     PagamentoForm,
+    PixForm,
     TreinoForm,
     TurmaForm,
     exercicios_da_planilha,
 )
 from .models import Conteudo, Entrada, Faixa, Membro, Pagamento, Treino, Turma
+from .pix import codigo_pix
 from .servicos import (
     alternar_trancamento,
     dias_com_entrada,
     elegibilidade_do_membro,
     exportar_presencas,
-    importar_fc,
+    importar_chamada,
     importar_membros,
     lancar_entrada,
     presencas_na_faixa,
@@ -354,28 +356,7 @@ class TreinoView(DoDiario):
     def get(self, request, pk):
         treino = self.treino(pk)
         treino.tep_tela, treino.ttp_tela, treino.tdp_tela = taxas(treino)
-        contexto = {"treino": treino, "form": ArquivoForm()}
-        amostras = list(treino.amostras_fc.values_list("bpm", flat=True))
-        if amostras:
-            idade = treino.data.year - treino.membro.nascimento.year
-            contexto["grafico"] = graficos.frequencia_cardiaca(amostras, regras.fc_maxima(idade))
-        return render(request, "academia/treino.html", contexto)
-
-
-class ImportarFcView(DoDiario):
-    def post(self, request, pk):
-        treino = self.treino(pk)
-        form = ArquivoForm(request.POST, request.FILES)
-        if not form.is_valid():
-            messages.error(request, "Escolha um arquivo de texto de até 1 MB.")
-        else:
-            try:
-                total = importar_fc(treino, form.cleaned_data["arquivo"])
-            except ValueError as erro:
-                messages.error(request, str(erro))
-            else:
-                messages.success(request, f"{total} medições importadas.")
-        return redirect("treino", pk=treino.pk)
+        return render(request, "academia/treino.html", {"treino": treino})
 
 
 def _rotulo(faixa):
@@ -464,6 +445,17 @@ class TrancamentoView(ProfessorMixin, View):
         return redirect("cobranca")
 
 
+def _pix_do_membro(membro):
+    """O código para pagar 1 mês, ou "". Só para quem é cobrado e a academia que tem chave."""
+    academia = membro.academia
+    cobrado = membro.plano_valido_ate and not membro.trancado_desde and not membro.menor
+    if not (cobrado and academia.pix_chave and academia.pix_nome and academia.pix_cidade):
+        return ""
+    ultimo = membro.pagamentos.first()
+    valor = ultimo.valor / ultimo.meses if ultimo else None
+    return codigo_pix(academia.pix_chave, academia.pix_nome, academia.pix_cidade, valor)
+
+
 class MensalidadeView(MembroMixin, View):
     """A própria mensalidade: situação e histórico."""
 
@@ -478,6 +470,7 @@ class MensalidadeView(MembroMixin, View):
             "menor": membro.menor,
             "pagamentos": membro.pagamentos.all(),
             "recado": RECADO_MENOR,
+            "pix": _pix_do_membro(membro),
         }
         return render(request, "academia/mensalidade.html", contexto)
 
@@ -508,3 +501,35 @@ class ExcluirTurmaView(ProfessorMixin, View):
         get_object_or_404(Turma, pk=pk, academia=self.membro.academia).delete()
         messages.success(request, "Turma excluída.")
         return redirect("turmas")
+
+
+class PixView(ProfessorMixin, View):
+    def post(self, request):
+        form = PixForm(request.POST, instance=self.membro.academia)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Pix da academia gravado.")
+        else:
+            messages.error(request, " ".join(e for erros in form.errors.values() for e in erros))
+        return redirect("academia")
+
+
+class ChamadaView(ProfessorMixin, View):
+    def post(self, request):
+        form = ArquivoForm(request.POST, request.FILES)
+        if not form.is_valid():
+            messages.error(request, "Escolha um arquivo de texto de até 1 MB.")
+            return redirect("entradas")
+        try:
+            presencas, bloqueios = importar_chamada(
+                form.cleaned_data["arquivo"], self.membro.academia, request.user
+            )
+        except ValueError as erro:
+            messages.error(request, str(erro))
+        else:
+            messages.success(
+                request,
+                f"Chamada importada: {presencas} presença{'s' if presencas != 1 else ''} "
+                f"e {bloqueios} bloqueio{'s' if bloqueios != 1 else ''}.",
+            )
+        return redirect("entradas")
