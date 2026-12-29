@@ -13,5 +13,6 @@ urlpatterns = [
     ),
     path("senha/ok/", auth_views.PasswordChangeDoneView.as_view(), name="senha_ok"),
     path("api/v1/", include("api.urls")),
+    path("ia/", include("ia.urls")),
     path("", include("academia.urls")),
 ]

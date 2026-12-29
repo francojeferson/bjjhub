@@ -4,6 +4,7 @@ from rest_framework import serializers
 from academia.acesso import eh_professor, membro_do
 from academia.models import Membro, Treino
 from academia.servicos import presencas_na_faixa
+from ia import evasao
 
 
 class MembroSerializer(serializers.ModelSerializer):
@@ -19,6 +20,7 @@ class MembroSerializer(serializers.ModelSerializer):
             "graus",
             "faixa_desde",
             "presencas_anteriores",
+            "matriculado_em",
             "ativo",
             "plano_valido_ate",
             "presencas",
@@ -52,3 +54,39 @@ class TreinoSerializer(serializers.ModelSerializer):
                 else Membro.objects.filter(pk=membro.pk)
             )
         return campos
+
+
+class EvasaoEntrada(serializers.Serializer):
+    def get_fields(self):
+        return {
+            campo: serializers.IntegerField(min_value=minimo, max_value=maximo)
+            for campo, (minimo, maximo) in evasao.LIMITES.items()
+        }
+
+
+class EvasaoSaida(serializers.Serializer):
+    classe = serializers.ChoiceField(["risco", "sem_risco"])
+    probabilidade = serializers.FloatField(help_text="Probabilidade de evasão, de 0 a 1.")
+    dados_ficticios = serializers.BooleanField(help_text="O modelo aprendeu com dados fictícios.")
+
+
+class TextoTreinoEntrada(serializers.Serializer):
+    texto = serializers.CharField(max_length=500, help_text="Como foi o treino.")
+
+
+class TreinoSugerido(serializers.Serializer):
+    tipo = serializers.ChoiceField(Treino.Tipo.choices)
+    intensidade = serializers.ChoiceField(Treino.Intensidade.choices, allow_blank=True)
+    tep = serializers.IntegerField(allow_null=True)
+    ttp = serializers.IntegerField(allow_null=True)
+    tdp = serializers.IntegerField(allow_null=True)
+
+
+class ResumoEntrada(serializers.Serializer):
+    membro = serializers.IntegerField(min_value=1, help_text="Id de um membro da sua academia.")
+
+
+class ResumoSaida(serializers.Serializer):
+    resumo = serializers.CharField()
+    base = serializers.DictField(help_text="Os números usados no resumo.")
+    periodo_dias = serializers.IntegerField()

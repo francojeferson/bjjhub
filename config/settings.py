@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "drf_spectacular",
     "academia",
+    "ia",
     "api",
 ]
 
@@ -144,6 +145,11 @@ if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+
+# Serviços de IA. Sem GROQ_API_KEY, os serviços que usam a Groq respondem 503.
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
+GROQ_MODEL = os.getenv("GROQ_MODEL", "").strip() or "openai/gpt-oss-20b"
+MODELO_EVASAO = BASE_DIR / "var" / "modelo_evasao.joblib"
 
 TEST_RUNNER = "config.testes.Silencioso"
 

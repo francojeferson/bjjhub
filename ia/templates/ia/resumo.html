@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<h1 class="h3">{{ membro.nome }}: últimos 30 dias</h1>
+{% if erro %}
+    <div class="alert alert-danger">{{ erro }}</div>
+{% else %}
+    <p class="lead">{{ resumo|linebreaksbr }}</p>
+    <dl class="row">
+        <dt class="col-sm-3">Presenças</dt><dd class="col-sm-9">{{ base.presencas }}</dd>
+        <dt class="col-sm-3">Treinos registrados</dt><dd class="col-sm-9">{{ base.treinos }}</dd>
+        <dt class="col-sm-3">TEP, TTP e TDP médios</dt><dd class="col-sm-9">{{ base.tep_medio|default_if_none:"-" }}, {{ base.ttp_medio|default_if_none:"-" }} e {{ base.tdp_medio|default_if_none:"-" }}</dd>
+        <dt class="col-sm-3">Dias sem treinar</dt><dd class="col-sm-9">{{ base.dias_sem_treinar }}</dd>
+    </dl>
+    <p class="text-secondary">Texto gerado por IA. Confira os números antes de decidir.</p>
+{% endif %}
+<a href="{% url 'ia_risco' %}">Voltar</a>
+{% endblock %}

@@ -85,6 +85,7 @@ class Membro(models.Model):
     graus = models.PositiveSmallIntegerField("graus", default=0, validators=[MaxValueValidator(6)])
     faixa_desde = models.DateField("na faixa desde", default=timezone.localdate)
     presencas_anteriores = models.PositiveIntegerField("presenças anteriores", default=0)
+    matriculado_em = models.DateField("matriculado em", default=timezone.localdate)
     ativo = models.BooleanField("ativo", default=True)
     plano_valido_ate = models.DateField("plano válido até", null=True, blank=True)
     situacao_faixa_preta = models.CharField(

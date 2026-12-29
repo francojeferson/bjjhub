@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<h1 class="h3">Matriz de confusão (conjunto de teste)</h1>
+{% if sem_modelo %}{% include "ia/sem_modelo.html" %}{% else %}
+<table class="table table-bordered w-auto text-center">
+    <thead><tr><th scope="col">Real / previsto</th><th scope="col">Ficou</th><th scope="col">Evadiu</th></tr></thead>
+    <tbody>
+    {% for rotulo, valores in linhas %}
+        <tr><th scope="row">{{ rotulo }}</th>{% for valor in valores %}<td>{{ valor }}</td>{% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+<a href="{% url 'ia_inicio' %}">Voltar</a>
+{% endblock %}

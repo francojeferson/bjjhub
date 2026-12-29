@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load django_bootstrap5 %}
+{% block titulo %}Risco de evasão{% endblock %}
+{% block conteudo %}
+<h1 class="h3">Risco de evasão</h1>
+<div class="alert alert-warning">O modelo aprende com <strong>dados fictícios</strong>. As métricas não medem alunos reais.</div>
+
+<h2 class="h5 mt-4">1. Base de treino: {{ amostras }} linhas</h2>
+<p><a href="{% url 'ia_exemplo_csv' %}">Baixar CSV de exemplo</a> · <a href="{% url 'ia_amostras' %}">Ver a base</a></p>
+<form method="post" action="{% url 'ia_importar' %}" enctype="multipart/form-data" class="mb-3">
+    {% csrf_token %}
+    {% bootstrap_form form %}
+    {% bootstrap_button "Importar" button_type="submit" button_class="btn-outline-primary" %}
+</form>
+
+<h2 class="h5 mt-4">2. Treino</h2>
+<form method="post" action="{% url 'ia_treinar' %}">
+    {% csrf_token %}
+    <button class="btn btn-primary" type="submit" {% if not amostras %}disabled{% endif %}>Treinar modelo</button>
+</form>
+{% if metricas %}
+<dl class="row mt-3">
+    <dt class="col-sm-4">Acurácia na validação</dt><dd class="col-sm-8">{{ metricas.acuracia_validacao|floatformat:3 }}</dd>
+    <dt class="col-sm-4">Acurácia no teste</dt><dd class="col-sm-8">{{ metricas.acuracia_teste|floatformat:3 }}</dd>
+    <dt class="col-sm-4">Treino, validação e teste</dt><dd class="col-sm-8">{{ metricas.tamanhos.treino }}, {{ metricas.tamanhos.validacao }} e {{ metricas.tamanhos.teste }} linhas</dd>
+    <dt class="col-sm-4">Parâmetros escolhidos</dt><dd class="col-sm-8">k = {{ metricas.melhores.n_neighbors }}, {{ metricas.melhores.metric }}, {{ metricas.melhores.weights }}</dd>
+</dl>
+<h2 class="h5 mt-4">3. Avaliação e uso</h2>
+<p>
+    <a class="btn btn-outline-secondary" href="{% url 'ia_matriz' %}">Matriz de confusão</a>
+    <a class="btn btn-outline-secondary" href="{% url 'ia_roc' %}">Curva ROC</a>
+    <a class="btn btn-outline-secondary" href="{% url 'ia_pr' %}">Curva Precision-Recall</a>
+    <a class="btn btn-outline-secondary" href="{% url 'ia_inferencia' %}">Inferência</a>
+    <a class="btn btn-primary" href="{% url 'ia_risco' %}">Risco dos meus alunos</a>
+</p>
+{% endif %}
+{% endblock %}

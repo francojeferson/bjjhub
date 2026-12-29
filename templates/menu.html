@@ -1,5 +1,6 @@
 {% if eh_professor %}
 <li class="nav-item"><a class="nav-link" href="{% url 'membro_lista' %}">Membros</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'ia_inicio' %}">IA</a></li>
 {% endif %}
 {% if user.is_staff %}
 <li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}">Admin</a></li>

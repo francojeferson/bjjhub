@@ -29,10 +29,16 @@ class MembroForm(forms.ModelForm):
             "graus",
             "faixa_desde",
             "presencas_anteriores",
+            "matriculado_em",
             "ativo",
             "plano_valido_ate",
         ]
-        widgets = {"nascimento": DATA, "faixa_desde": DATA, "plano_valido_ate": DATA}
+        widgets = {
+            "nascimento": DATA,
+            "faixa_desde": DATA,
+            "matriculado_em": DATA,
+            "plano_valido_ate": DATA,
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
