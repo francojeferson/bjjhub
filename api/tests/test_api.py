@@ -43,6 +43,7 @@ class ApiTest(APITestCase):
     def test_professor_nao_le_membro_de_outra_academia_404(self):
         self.como(self.professor)
         url = f"/api/v1/membros/{self.outro.pk}/"
+        self.assertEqual(self.client.get(url).data["detail"], "Registro não encontrado.")
         self.assertEqual(self.client.get(url).status_code, 404)
         self.assertEqual(self.client.patch(url, {"nome": "x"}).status_code, 404)
         self.assertEqual(self.client.delete(url).status_code, 404)

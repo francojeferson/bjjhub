@@ -120,7 +120,9 @@ class ApiDeIaTest(ModeloTemporario, APITestCase):
         completar.assert_not_called()
 
     def test_resumo_de_outra_academia_404(self):
-        self.assertEqual(self.client.post(RESUMO, {"membro": self.fora.pk}).status_code, 404)
+        resposta = self.client.post(RESUMO, {"membro": self.fora.pk})
+        self.assertEqual(resposta.status_code, 404)
+        self.assertEqual(resposta.data["detail"], "Registro não encontrado.")
 
     def test_limite_dos_servicos_de_ia_429(self):
         for _ in range(10):

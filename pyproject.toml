@@ -19,6 +19,7 @@ dependencies = [
     "plotly>=7.3",
     "python-dotenv>=1.2",
     "scikit-learn>=1.10",
+    "waitress>=3",
     "whitenoise>=6.12",
 ]
 

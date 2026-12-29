@@ -1,5 +1,7 @@
 import logging
 
+from django.http import Http404
+from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
@@ -15,6 +17,8 @@ def tratar(exc, context):
         return Response({"detail": str(exc)}, status=exc.status)
     if isinstance(exc, ModeloNaoTreinado):
         return Response({"detail": str(exc)}, status=503)
+    if isinstance(exc, Http404):  # a mensagem do Django vem em inglês e cita o modelo
+        exc = NotFound("Registro não encontrado.")
     resposta = exception_handler(exc, context)
     if resposta is None:
         # Só o tipo: a mensagem de uma exceção pode carregar dado pessoal.

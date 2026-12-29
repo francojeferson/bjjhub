@@ -1,0 +1,146 @@
+# BJJHub
+
+Central de consulta, check-in e diário de treino de jiu-jítsu, em Django. É o trabalho final de duas disciplinas da Universidade Federal de Goiás: Django e Construção de APIs para Inteligência Artificial.
+
+O BJJHub responde 3 perguntas:
+
+1. Este faixa-preta ou esta equipe tem registro na IBJJF ou na CBJJ?
+2. Este aluno pode treinar hoje?
+3. Como está o treino deste aluno?
+
+## Os 3 serviços de IA
+
+| Endpoint | Operação | Precisa de chave |
+| --- | --- | --- |
+| `POST /api/v1/ia/evasao/` | Classifica o risco de evasão com KNN | Não |
+| `POST /api/v1/ia/treino-por-texto/` | Extrai um registro de treino de um texto livre | Sim, da Groq |
+| `POST /api/v1/ia/resumo/` | Resume os últimos 30 dias de um aluno | Sim, da Groq |
+
+A base do modelo de evasão é **fictícia**. As métricas não medem alunos reais.
+
+## Executar no seu computador
+
+Antes de começar, instale o [Git](https://git-scm.com/install/) e o [uv](https://docs.astral.sh/uv/getting-started/installation/). O `uv` instala o Python 3.14.
+
+1. Clone o repositório e entre na pasta.
+2. Instale as dependências:
+
+   ```shell
+   uv sync --locked
+   ```
+
+3. Copie o arquivo `.env.example` para `.env`.
+4. Se você quiser testar os serviços da Groq, preencha `GROQ_API_KEY`. [Crie uma chave na Groq](https://console.groq.com/keys).
+5. Crie o banco:
+
+   ```shell
+   uv run python manage.py migrate
+   ```
+
+6. Crie os dados fictícios e treine o modelo:
+
+   ```shell
+   uv run python manage.py preparar_demo
+   ```
+
+7. Inicie o servidor:
+
+   ```shell
+   uv run python manage.py runserver
+   ```
+
+8. Abra <http://127.0.0.1:8000>.
+
+| Usuário | Senha | Papel |
+| --- | --- | --- |
+| `professor` | `Demo!2026bjj` | Professor da academia de demonstração |
+| `aluno` | `Demo!2026bjj` | Aluno |
+
+Para o Admin do Django, crie um administrador com `uv run python manage.py createsuperuser`.
+
+Sem o `uv`, crie um ambiente virtual com Python 3.14 e use `pip install -r requirements.txt`.
+
+## Usar a API
+
+A documentação Swagger fica em <http://127.0.0.1:8000/api/v1/docs/>. No Swagger, clique em **Authorize** e informe o token.
+
+Para obter um token, use o `curl`. No PowerShell, escreva `curl.exe`.
+
+```shell
+curl -d username=professor -d "password=Demo!2026bjj" http://127.0.0.1:8000/api/v1/auth/token/
+```
+
+Envie o campo `access` no cabeçalho `Authorization: Bearer <token>`.
+
+Entrada válida para o serviço de evasão:
+
+```json
+{"freq_30d": 1, "dias_sem_treinar": 40, "meses_academia": 3, "idade": 22, "faixa_ordem": 0}
+```
+
+`faixa_ordem` é a posição da faixa na escala: 0 é branca e 13 é azul.
+
+Entrada inválida, que devolve 400 com o erro de cada campo:
+
+```json
+{"freq_30d": 99, "idade": "abc"}
+```
+
+| Código | Significado |
+| --- | --- |
+| 400 | Dado inválido |
+| 401 | Sem token ou token vencido |
+| 403 | O seu papel não permite a operação |
+| 404 | O registro não existe na sua academia |
+| 429 | Requisições demais. Aguarde um minuto |
+| 502 | O serviço de IA externo respondeu errado |
+| 503 | Falta a chave da Groq ou o modelo ainda não foi treinado |
+| 504 | O serviço de IA externo demorou |
+
+## Vídeos de treino (opcional)
+
+Os vídeos não fazem parte deste repositório. Sem eles, o app funciona e o catálogo fica vazio.
+
+Se você tiver as pastas de vídeo, informe em `BJJHUB_MIDIA` a pasta que contém os repositórios. Depois execute `uv run python manage.py importar_videos`. O Admin permite cadastrar outros conteúdos, por arquivo ou por link.
+
+## Consulta IBJJF e CBJJ
+
+A consulta usa endereços sem documentação pública, que podem mudar sem aviso. Os [termos de uso da IBJJF](https://ibjjf.com/terms-of-use) restringem o acesso automatizado. O app faz uma requisição apenas quando o usuário pede e não copia listas.
+
+NÃO ENCONTRADO significa que o nome não está na resposta da fonte. Não significa fraude.
+
+## Verificar o código
+
+```shell
+uv run python manage.py test
+```
+
+```shell
+uv run ruff check .
+```
+
+Os testes não usam rede nem a chave da Groq.
+
+## Publicar
+
+**ATENÇÃO:** não cadastre alunos reais antes de publicar um aviso de privacidade e coletar o consentimento. O app guarda foto, dados de saúde e dados de menores.
+
+O check-in precisa de HTTPS, porque o navegador só informa a localização em endereços seguros.
+
+1. No `.env` do servidor, defina `DJANGO_DEBUG=0`, uma `DJANGO_SECRET_KEY` longa, `DJANGO_ALLOWED_HOSTS` e `DJANGO_CSRF_TRUSTED_ORIGINS`.
+2. Junte os arquivos estáticos com `uv run python manage.py collectstatic`.
+3. Crie o banco e o administrador com `migrate` e `createsuperuser`.
+4. Inicie o servidor de produção:
+
+   ```shell
+   uv run waitress-serve --listen=127.0.0.1:8000 --trusted-proxy=127.0.0.1 --trusted-proxy-headers=x-forwarded-proto config.wsgi:application
+   ```
+
+5. Coloque um proxy ou um túnel com HTTPS na frente do servidor.
+
+O comando `preparar_demo` se recusa a rodar com `DJANGO_DEBUG=0`, porque cria contas com senha conhecida.
+
+## Mais
+
+- [Arquitetura](docs/arquitetura.md)
+- [Roteiro da apresentação](docs/apresentacao/roteiro.md) e [slides](docs/apresentacao/slides.md)
