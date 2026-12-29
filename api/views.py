@@ -1,12 +1,26 @@
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import mixins, viewsets
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from academia.acesso import eh_professor, membro_do
 from academia.models import Membro, Treino
+from ia import evasao, llm, servicos
 
 from .permissoes import EhProfessor, TemMembro
-from .serializers import MembroSerializer, TreinoSerializer
+from .serializers import (
+    EvasaoEntrada,
+    EvasaoSaida,
+    MembroSerializer,
+    ResumoEntrada,
+    ResumoSaida,
+    TextoTreinoEntrada,
+    TreinoSerializer,
+    TreinoSugerido,
+)
 
 
 @extend_schema_view(
@@ -68,3 +82,62 @@ class TreinoViewSet(
         serializer.save(
             membro=dados.get("membro") or membro_do(self.request.user), autor=self.request.user
         )
+
+
+def _validar(serializer_class, request):
+    serializer = serializer_class(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    return serializer.validated_data
+
+
+class ServicoDeIa(APIView):
+    throttle_scope = "ia"  # 10 por minuto: protege a cota do serviço externo
+
+
+class EvasaoView(ServicoDeIa):
+    permission_classes = [IsAuthenticated, EhProfessor]
+
+    @extend_schema(
+        summary="IA 1: classificar o risco de evasão (KNN)",
+        tags=["IA"],
+        request=EvasaoEntrada,
+        responses=EvasaoSaida,
+    )
+    def post(self, request):
+        classe, probabilidade = evasao.prever(_validar(EvasaoEntrada, request))
+        return Response(
+            {"classe": classe, "probabilidade": round(probabilidade, 3), "dados_ficticios": True}
+        )
+
+
+class TreinoPorTextoView(ServicoDeIa):
+    permission_classes = [IsAuthenticated, TemMembro]
+
+    @extend_schema(
+        summary="IA 2: transformar um relato em registro de treino (Groq)",
+        description="Não grava nada. O texto é enviado a uma empresa externa.",
+        tags=["IA"],
+        request=TextoTreinoEntrada,
+        responses=TreinoSugerido,
+    )
+    def post(self, request):
+        return Response(llm.extrair_treino(_validar(TextoTreinoEntrada, request)["texto"]))
+
+
+class ResumoView(ServicoDeIa):
+    permission_classes = [IsAuthenticated, EhProfessor]
+
+    @extend_schema(
+        summary="IA 3: resumir os últimos 30 dias de um aluno (Groq)",
+        description="Envia números e notas, sem o nome, a uma empresa externa.",
+        tags=["IA"],
+        request=ResumoEntrada,
+        responses=ResumoSaida,
+    )
+    def post(self, request):
+        membro = get_object_or_404(
+            Membro,
+            pk=_validar(ResumoEntrada, request)["membro"],
+            academia=membro_do(request.user).academia,
+        )
+        return Response(servicos.resumo_do_membro(membro, timezone.localdate()))

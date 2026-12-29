@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<h1 class="h3">Risco de evasão dos alunos ativos</h1>
+<p class="text-secondary">Estimativa de um modelo treinado com dados fictícios.</p>
+{% if sem_modelo %}{% include "ia/sem_modelo.html" %}{% else %}
+<div class="alert alert-info">O resumo envia números e notas de treino, sem o nome, a uma empresa externa (Groq).</div>
+<div class="table-responsive">
+<table class="table table-hover align-middle">
+    <thead><tr><th scope="col">Membro</th><th scope="col">Risco</th><th scope="col"></th></tr></thead>
+    <tbody>
+    {% for linha in linhas %}
+        <tr>
+            <td>{{ linha.membro.nome }}</td>
+            <td><span class="badge {% if linha.classe == 'risco' %}text-bg-danger{% else %}text-bg-success{% endif %}">{{ linha.percentual }}%</span></td>
+            <td class="text-end">
+                <form method="post" action="{% url 'ia_resumo' linha.membro.pk %}">
+                    {% csrf_token %}
+                    <button class="btn btn-sm btn-outline-secondary" type="submit">Resumir 30 dias</button>
+                </form>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

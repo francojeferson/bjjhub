@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block conteudo %}
+{% if sem_modelo %}{% include "ia/sem_modelo.html" %}{% else %}{{ grafico|safe }}{% endif %}
+<a href="{% url 'ia_inicio' %}">Voltar</a>
+{% endblock %}
