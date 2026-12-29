@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titulo %}Diário{% endblock %}
+{% block conteudo %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 m-0">{% if de_outro %}Diário de {{ dono.nome }}{% else %}Meu treino{% endif %}</h1>
+    <a class="btn btn-primary" href="{% if de_outro %}{% url 'treino_novo_membro' dono.pk %}{% else %}{% url 'treino_novo' %}{% endif %}">Registrar treino</a>
+</div>
+<p>Presenças no mês: <strong>{{ presencas_mes }}</strong></p>
+{% if progredir %}
+<div class="alert alert-success">As últimas 3 sessões intensas tiveram boa técnica e pouco desconforto: é hora de aumentar uma variável (frequência, intensidade, velocidade, densidade, volume ou complexidade).</div>
+{% endif %}
+<div class="table-responsive">
+<table class="table table-hover">
+    <thead><tr><th scope="col">Data</th><th scope="col">Tipo</th><th scope="col">TEP</th><th scope="col">TTP</th><th scope="col">TDP</th></tr></thead>
+    <tbody>
+    {% for t in treinos %}
+        <tr>
+            <td><a href="{% url 'treino' t.pk %}">{{ t.data|date:"d/m/Y" }}</a></td>
+            <td>{{ t.get_tipo_display }}{% if t.intensidade %}, {{ t.get_intensidade_display|lower }}{% endif %}</td>
+            <td>{{ t.tep_tela|default_if_none:"-" }}</td>
+            <td>{{ t.ttp_tela|default_if_none:"-" }}</td>
+            <td>{{ t.tdp_tela|default_if_none:"-" }}</td>
+        </tr>
+    {% empty %}
+        <tr><td colspan="5">Nenhum treino registrado.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+<p class="text-secondary">TEP: esforço percebido. TTP: técnica percebida. TDP: desconforto percebido.</p>
+{{ grafico|safe }}
+{% endblock %}
