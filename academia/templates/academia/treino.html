@@ -24,6 +24,7 @@
 <form method="post" action="{% url 'treino_fc' treino.pk %}" enctype="multipart/form-data" class="mt-3" style="max-width: 28rem">
     {% csrf_token %}
     <p class="mb-1">Importar frequência cardíaca (TXT com um número por linha). Substitui o gráfico atual.</p>
+    <p class="small text-secondary">No tatame, use monitor de braço. Relógio, anel e pulseira não são permitidos.</p>
     {% bootstrap_form form %}
     {% bootstrap_button "Importar" button_type="submit" button_class="btn-outline-primary" %}
 </form>

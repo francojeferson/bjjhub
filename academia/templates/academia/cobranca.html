@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block titulo %}Cobrança{% endblock %}
+{% block conteudo %}
+<h1 class="h3">Mensalidades</h1>
+<p>Em atraso: <strong>{{ atrasados }}</strong> · Recebido neste mês: <strong>R$ {{ recebido|floatformat:2 }}</strong></p>
+<p class="text-secondary">O aluno é avisado com 7 dias de atraso e bloqueado com 15. Coloque essa regra no contrato.</p>
+<div class="table-responsive">
+<table class="table align-middle">
+    <thead><tr><th scope="col">Membro</th><th scope="col">Situação</th><th scope="col">Vence em</th><th scope="col">Registrar pagamento</th><th scope="col">Matrícula</th></tr></thead>
+    <tbody>
+    {% for m, rotulo, cor in linhas %}
+        <tr>
+            <td><a href="{% url 'membro_editar' m.pk %}">{{ m.nome }}</a></td>
+            <td><span class="badge text-bg-{{ cor }}">{{ rotulo }}</span></td>
+            <td>{{ m.plano_valido_ate|date:"d/m/Y"|default:"-" }}</td>
+            <td>
+                <form method="post" action="{% url 'pagamento_novo' m.pk %}" class="d-flex gap-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="vencimento" value="{{ m.plano_valido_ate|date:'Y-m-d' }}">
+                    <input class="form-control form-control-sm" type="number" name="valor" min="0" step="0.01" value="{{ m.valor|default_if_none:''|stringformat:'s' }}" placeholder="R$" required style="width: 7rem" aria-label="Valor de {{ m.nome }}">
+                    <select class="form-select form-select-sm w-auto" name="forma" aria-label="Forma de pagamento">
+                        {% for valor, nome in formas %}<option value="{{ valor }}">{{ nome }}</option>{% endfor %}
+                    </select>
+                    <input class="form-control form-control-sm" type="number" name="meses" min="1" max="12" value="1" style="width: 4.5rem" aria-label="Meses">
+                    <button class="btn btn-sm btn-primary" type="submit">Recebi</button>
+                </form>
+            </td>
+            <td>
+                <form method="post" action="{% url 'trancamento' m.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="acao" value="{% if m.trancado_desde %}destrancar{% else %}trancar{% endif %}">
+                    <button class="btn btn-sm btn-outline-secondary" type="submit">{% if m.trancado_desde %}Destrancar{% else %}Trancar{% endif %}</button>
+                </form>
+            </td>
+        </tr>
+    {% empty %}
+        <tr><td colspan="5">Nenhum membro ativo.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

@@ -3,14 +3,14 @@ from django.utils import timezone
 from django_filters import rest_framework as filtros
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import mixins, viewsets
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import Throttled, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from academia.acesso import eh_professor, membro_do
 from academia.models import Membro, Treino
-from consulta.fontes import consultar
+from consulta.servicos import LimiteDeConsultas, consultar_com_cota
 from ia import evasao, llm, servicos
 
 from .permissoes import EhProfessor, TemMembro
@@ -105,7 +105,7 @@ def _validar(serializer_class, request):
 
 
 class ConsultaView(APIView):
-    throttle_scope = "consulta"  # 20 por minuto: poupa as fontes oficiais
+    throttle_scope = "consulta"  # 20 por minuto, além da cota de 10 por mês
 
     @extend_schema(
         summary="Consultar faixa-preta ou equipe na IBJJF e na CBJJ",
@@ -117,9 +117,11 @@ class ConsultaView(APIView):
         entrada = ConsultaEntrada(data=request.query_params)
         entrada.is_valid(raise_exception=True)
         try:
-            resultados = consultar(**entrada.validated_data)
+            resultados = consultar_com_cota(request.user, **entrada.validated_data)
         except ValueError as erro:
             raise ValidationError({"termo": [str(erro)]}) from None
+        except LimiteDeConsultas as erro:
+            raise Throttled(detail=str(erro)) from None
         return Response(ConsultaSaida(resultados, many=True).data)
 
 

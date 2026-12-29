@@ -1,10 +1,47 @@
-"""Grava no cadastro o resultado de uma conferência."""
+"""Cota mensal de consultas e gravação do resultado de uma conferência."""
 
+from django.db.models import F
 from django.utils import timezone
 
 from academia.models import Situacao
 
-from .fontes import consultar
+from .fontes import consultar, validar
+from .models import Cota
+
+LIMITE_MENSAL = 10  # consultas à IBJJF e à CBJJ por usuário
+
+
+class LimiteDeConsultas(Exception):
+    def __str__(self):
+        hoje = timezone.localdate()
+        volta = hoje.replace(year=hoje.year + hoje.month // 12, month=hoje.month % 12 + 1, day=1)
+        return (
+            f"Você já usou as {LIMITE_MENSAL} consultas deste mês. Elas voltam em {volta:%d/%m/%Y}."
+        )
+
+
+def _mes():
+    return timezone.localdate().replace(day=1)
+
+
+def consultas_restantes(usuario):
+    cota = Cota.objects.filter(usuario=usuario, mes=_mes()).first()
+    return LIMITE_MENSAL - cota.usadas if cota else LIMITE_MENSAL
+
+
+def gastar_consulta(usuario):
+    """Conta 1 consulta do mês. A condição vai no UPDATE: 2 cliques não passam do limite."""
+    cota, _ = Cota.objects.get_or_create(usuario=usuario, mes=_mes())
+    livre = Cota.objects.filter(pk=cota.pk, usadas__lt=LIMITE_MENSAL)
+    if not livre.update(usadas=F("usadas") + 1):
+        raise LimiteDeConsultas
+
+
+def consultar_com_cota(usuario, tipo, termo):
+    validar(tipo, termo)  # um pedido inválido não gasta consulta
+    gastar_consulta(usuario)
+    return consultar(tipo, termo)
+
 
 # Sem registro válido, vale a resposta mais informativa entre as fontes.
 ORDEM = [Situacao.VARIOS, Situacao.REFINE, Situacao.CANDIDATOS, Situacao.NAO_ENCONTRADO]

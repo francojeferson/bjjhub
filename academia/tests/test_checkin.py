@@ -42,11 +42,11 @@ class RegrasTest(SimpleTestCase):
     def test_ordem_das_regras(self):
         tudo_errado = {
             "ativo": False,
-            "plano_valido_ate": HOJE - timedelta(days=1),
+            "plano_valido_ate": HOJE - timedelta(days=15),
             "distancia": None,
         }
         self.assertIn("inativa", self.avaliar(**tudo_errado)[1])
-        self.assertIn("28/12/2026", self.avaliar(**{**tudo_errado, "ativo": True})[1])
+        self.assertIn("14/12/2026", self.avaliar(**{**tudo_errado, "ativo": True})[1])
         self.assertIn("localização", self.avaliar(distancia=None)[1])
         self.assertIn("academia ainda não", self.avaliar(distancia=None, raio=None)[1])
 
@@ -204,16 +204,18 @@ class ImportarMembrosTest(TestCase):
     def setUp(self):
         self.academia = criar_academia()
 
-    def importar(self, linhas, codificacao="utf-8-sig"):
-        conteudo = (self.CABECALHO + linhas).encode(codificacao)
+    def importar(self, linhas):
+        conteudo = (self.CABECALHO + linhas).encode("utf-8-sig")
         return servicos.importar_membros(io.BytesIO(conteudo), self.academia)
 
     def test_csv_do_excel_em_portugues(self):
-        total = self.importar(
-            "José Álvares;31/01/1990;Azul;2;2025-03-01;40;\n"
-            "Lia Moça;2016-05-05;Cinza e branca;;;;31/12/2027\n",
-            codificacao="cp1252",
+        completo = self.CABECALHO.strip() + ";responsavel_nome;responsavel_contato\n"
+        linhas = (
+            "José Álvares;31/01/1990;Azul;2;2025-03-01;40;;;\n"
+            "Lia Moça;2016-05-05;Cinza e branca;;;;31/12/2027;Mãe da Lia;629\n"
         )
+        arquivo = io.BytesIO((completo + linhas).encode("cp1252"))
+        total = servicos.importar_membros(arquivo, self.academia)
         self.assertEqual(total, 2)
         jose = Membro.objects.get(nome="José Álvares")
         self.assertEqual((jose.nascimento, jose.faixa, jose.graus), (date(1990, 1, 31), "azul", 2))

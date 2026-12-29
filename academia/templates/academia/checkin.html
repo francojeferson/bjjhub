@@ -2,6 +2,9 @@
 {% load django_bootstrap5 %}
 {% block titulo %}Check-in{% endblock %}
 {% block conteudo %}
+{% if turmas %}
+<p class="text-center text-secondary">Turmas de hoje: {% for t in turmas %}{{ t.nome }} ({{ t.inicio|time:"H:i" }} às {{ t.fim|time:"H:i" }}){% if not forloop.last %}, {% endif %}{% endfor %}</p>
+{% endif %}
 <div class="mx-auto" style="max-width: 24rem">
     <h1 class="h3">{{ membro_atual.academia }}</h1>
     <p class="text-secondary">O app usa a sua localização só para calcular a distância até a academia.</p>

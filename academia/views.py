@@ -2,7 +2,8 @@ from datetime import date, timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q
+from django.core.exceptions import PermissionDenied
+from django.db.models import OuterRef, Q, Subquery, Sum
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
@@ -11,6 +12,7 @@ from django.views.generic import CreateView, DeleteView, ListView, UpdateView, V
 from django_tables2 import SingleTableMixin
 
 from ia.llm import ErroIA, extrair_treino
+from ia.servicos import LIMITE_DA_IA, dentro_do_limite
 
 from . import graficos, regras, videos
 from .acesso import MembroMixin, ProfessorMixin, eh_professor, membro_do
@@ -19,23 +21,43 @@ from .forms import (
     CheckinForm,
     LocalForm,
     MembroForm,
+    PagamentoForm,
     TreinoForm,
+    TurmaForm,
     exercicios_da_planilha,
 )
-from .models import Conteudo, Entrada, Faixa, Membro, Treino
+from .models import Conteudo, Entrada, Faixa, Membro, Pagamento, Treino, Turma
 from .servicos import (
+    alternar_trancamento,
     dias_com_entrada,
     elegibilidade_do_membro,
     exportar_presencas,
     importar_fc,
     importar_membros,
+    lancar_entrada,
     presencas_na_faixa,
     presencas_por_mes,
     registrar_checkin,
+    registrar_pagamento,
     sessoes_intensas,
     taxas,
+    turmas_de_hoje,
 )
 from .tables import MembroTable
+
+RECADO_MENOR = "Peça ao seu responsável para falar com a academia."
+
+
+def _para_o_aluno(membro, texto):
+    """O menor não vê a cobrança: o assunto é com o responsável."""
+    return RECADO_MENOR if membro.menor and texto.startswith("Mensalidade") else texto
+
+
+def _aviso(membro):
+    if membro.trancado_desde:
+        return ""
+    texto = regras.aviso_de_atraso(membro.plano_valido_ate, timezone.localdate())
+    return _para_o_aluno(membro, texto)
 
 
 @login_required
@@ -44,6 +66,7 @@ def inicio(request):
     contexto = {}
     if membro:
         contexto["presencas"] = presencas_na_faixa(membro)
+        contexto["aviso"] = _aviso(membro)
     if eh_professor(request.user):
         academia = membro.academia
         contexto["ativos"] = academia.membros.filter(ativo=True).count()
@@ -116,8 +139,12 @@ class MembroDeleteView(DaAcademia, DeleteView):
 
 
 class CheckinView(MembroMixin, View):
+    def mostrar(self, request, form):
+        contexto = {"form": form, "turmas": turmas_de_hoje(self.membro.academia)}
+        return render(request, "academia/checkin.html", contexto)
+
     def get(self, request):
-        return render(request, "academia/checkin.html", {"form": CheckinForm()})
+        return self.mostrar(request, CheckinForm())
 
     def post(self, request):
         form = CheckinForm(request.POST, request.FILES)
@@ -128,13 +155,18 @@ class CheckinView(MembroMixin, View):
                 form.add_error("foto", str(erro))
             else:
                 return redirect("checkin_resultado", pk=entrada.pk)
-        return render(request, "academia/checkin.html", {"form": form})
+        return self.mostrar(request, form)
 
 
 class CheckinResultadoView(MembroMixin, View):
     def get(self, request, pk):
         entrada = get_object_or_404(Entrada, pk=pk, membro=self.membro)
-        contexto = {"entrada": entrada, "situacao": elegibilidade_do_membro(self.membro)}
+        contexto = {
+            "entrada": entrada,
+            "situacao": elegibilidade_do_membro(self.membro),
+            "motivo": _para_o_aluno(self.membro, entrada.motivo),
+            "aviso": _aviso(self.membro) if entrada.liberada else "",
+        }
         return render(request, "academia/checkin_resultado.html", contexto)
 
 
@@ -165,7 +197,7 @@ class EntradasView(ProfessorMixin, View):
         dia = _data(request.GET.get("data"), timezone.localdate())
         entradas = Entrada.objects.filter(
             membro__academia=self.membro.academia, momento__date=dia
-        ).select_related("membro")
+        ).select_related("membro", "turma")
         contexto = {
             "dia": dia,
             "inicio_mes": dia.replace(day=1),
@@ -184,13 +216,11 @@ class LancarEntradaView(ProfessorMixin, View):
         if membro is None:
             messages.error(request, "Escolha um membro da sua academia.")
         else:
-            Entrada.objects.create(
-                membro=membro,
-                liberada=True,
-                motivo="Lançada pelo professor.",
-                lancada_por=request.user,
-            )
-            messages.success(request, f"Entrada de {membro.nome} lançada.")
+            entrada = lancar_entrada(membro, request.user)
+            if entrada.liberada:
+                messages.success(request, f"Entrada de {membro.nome} lançada.")
+            else:
+                messages.error(request, f"{membro.nome} está bloqueado. {entrada.motivo}")
         return redirect("entradas")
 
 
@@ -265,6 +295,7 @@ class DiarioView(DoDiario):
             "presencas_mes": dias_com_entrada(dono, hoje.replace(day=1)),
             "situacao": elegibilidade_do_membro(dono, hoje),
             "proxima_faixa": _rotulo(elegibilidade_do_membro(dono, hoje).proxima),
+            "graduacoes": dono.graduacoes.all(),
             "progredir": regras.sugerir_progressao(sessoes_intensas(dono)),
             "grafico": graficos.presencas(presencas_por_mes(dono)),
         }
@@ -307,6 +338,8 @@ class NovoTreinoView(DoDiario):
         iniciais = {"notas": relato}
         if not relato:
             messages.error(request, "Escreva como foi o treino.")
+        elif not dentro_do_limite(request):
+            messages.error(request, LIMITE_DA_IA)
         else:
             try:
                 sugestao = extrair_treino(relato)
@@ -355,9 +388,13 @@ class GraduacaoView(ProfessorMixin, View):
         linhas = []
         for membro in self.membro.academia.membros.filter(ativo=True):
             situacao = elegibilidade_do_membro(membro, hoje)
-            if situacao.proxima:
-                linhas.append((membro, situacao, _rotulo(situacao.proxima)))
-        linhas.sort(key=lambda linha: (not linha[1].elegivel, linha[0].nome))
+            idade = hoje.year - membro.nascimento.year  # fórmula da IBJJF
+            grau = regras.proximo_grau(membro.faixa, idade, membro.graus, situacao.presencas)
+            if situacao.elegivel and situacao.meta:  # já pode trocar de faixa: o grau não importa
+                grau = None
+            if situacao.proxima or grau:
+                linhas.append((membro, situacao, _rotulo(situacao.proxima), grau))
+        linhas.sort(key=lambda linha: (not (linha[1].elegivel or linha[3]), linha[0].nome))
         return render(request, "academia/graduacao.html", {"linhas": linhas})
 
 
@@ -376,3 +413,98 @@ def arquivo_de_video(request, pk):
     if caminho is None:
         raise Http404
     return videos.responder(request, caminho)
+
+
+class CobrancaView(ProfessorMixin, View):
+    def get(self, request):
+        hoje = timezone.localdate()
+        ultimo = Pagamento.objects.filter(membro=OuterRef("pk")).values("valor")[:1]
+        membros = self.membro.academia.membros.filter(ativo=True).annotate(valor=Subquery(ultimo))
+        linhas = [
+            (m, *regras.situacao_da_mensalidade(m.trancado_desde, m.plano_valido_ate, hoje))
+            for m in membros
+        ]
+        recebido = Pagamento.objects.filter(
+            membro__academia=self.membro.academia, data__gte=hoje.replace(day=1)
+        ).aggregate(total=Sum("valor"))["total"]
+        contexto = {
+            "linhas": linhas,
+            "atrasados": sum(cor in ("warning", "danger") for _, _, cor in linhas),
+            "recebido": recebido or 0,
+            "formas": Pagamento.Forma.choices,
+        }
+        return render(request, "academia/cobranca.html", contexto)
+
+
+class PagamentoView(ProfessorMixin, View):
+    def post(self, request, pk):
+        membro = get_object_or_404(Membro, pk=pk, academia=self.membro.academia)
+        form = PagamentoForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, "Informe um valor de zero ou mais e de 1 a 12 meses.")
+        else:
+            try:
+                pagamento = registrar_pagamento(membro, request.user, **form.cleaned_data)
+            except ValueError as erro:
+                messages.error(request, str(erro))
+            else:
+                ate = f"{pagamento.valido_ate:%d/%m/%Y}"
+                messages.success(request, f"{membro.nome}: recebido. Plano válido até {ate}.")
+        return redirect("cobranca")
+
+
+class TrancamentoView(ProfessorMixin, View):
+    def post(self, request, pk):
+        membro = get_object_or_404(Membro, pk=pk, academia=self.membro.academia)
+        # A tela diz o que quer: um clique duplo não desfaz o primeiro.
+        if bool(membro.trancado_desde) == (request.POST.get("acao") == "destrancar"):
+            alternar_trancamento(membro)
+        estado = "trancada" if membro.trancado_desde else "destrancada"
+        messages.success(request, f"Matrícula de {membro.nome} {estado}.")
+        return redirect("cobranca")
+
+
+class MensalidadeView(MembroMixin, View):
+    """A própria mensalidade: situação e histórico."""
+
+    def get(self, request):
+        membro = self.membro
+        rotulo, cor = regras.situacao_da_mensalidade(
+            membro.trancado_desde, membro.plano_valido_ate, timezone.localdate()
+        )
+        contexto = {
+            "rotulo": rotulo,
+            "cor": cor,
+            "menor": membro.menor,
+            "pagamentos": membro.pagamentos.all(),
+            "recado": RECADO_MENOR,
+        }
+        return render(request, "academia/mensalidade.html", contexto)
+
+
+class TurmasView(MembroMixin, View):
+    """Todos veem os horários. Só o professor cria."""
+
+    def mostrar(self, request, form):
+        contexto = {"turmas": self.membro.academia.turmas.all(), "form": form}
+        return render(request, "academia/turmas.html", contexto)
+
+    def get(self, request):
+        return self.mostrar(request, TurmaForm())
+
+    def post(self, request):
+        if not eh_professor(request.user):
+            raise PermissionDenied("Só o professor cria turmas.")
+        form = TurmaForm(request.POST, instance=Turma(academia=self.membro.academia))
+        if not form.is_valid():
+            return self.mostrar(request, form)
+        form.save()
+        messages.success(request, "Turma criada.")
+        return redirect("turmas")
+
+
+class ExcluirTurmaView(ProfessorMixin, View):
+    def post(self, request, pk):
+        get_object_or_404(Turma, pk=pk, academia=self.membro.academia).delete()
+        messages.success(request, "Turma excluída.")
+        return redirect("turmas")

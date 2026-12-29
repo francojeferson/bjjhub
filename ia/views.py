@@ -164,6 +164,8 @@ class ResumoView(ProfessorMixin, View):
         membro = get_object_or_404(Membro, pk=pk, academia=self.membro.academia)
         contexto = {"membro": membro}
         try:
+            if not servicos.dentro_do_limite(request):
+                raise ErroIA(servicos.LIMITE_DA_IA, 429)
             contexto.update(servicos.resumo_do_membro(membro, timezone.localdate()))
         except ErroIA as erro:
             contexto["erro"] = str(erro)

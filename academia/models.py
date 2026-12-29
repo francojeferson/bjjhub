@@ -4,6 +4,8 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
+from . import regras
+
 ESCALA = [MinValueValidator(1), MaxValueValidator(10)]  # TEP, TTP e TDP
 
 
@@ -75,6 +77,34 @@ class Academia(models.Model):
         return self.nome
 
 
+class Turma(models.Model):
+    DIAS = [
+        (0, "Segunda"),
+        (1, "Terça"),
+        (2, "Quarta"),
+        (3, "Quinta"),
+        (4, "Sexta"),
+        (5, "Sábado"),
+        (6, "Domingo"),
+    ]
+
+    academia = models.ForeignKey(Academia, on_delete=models.CASCADE, related_name="turmas")
+    nome = models.CharField("nome", max_length=60)
+    dia = models.PositiveSmallIntegerField("dia da semana", choices=DIAS)
+    inicio = models.TimeField("começa às")
+    fim = models.TimeField("termina às")
+
+    class Meta:
+        ordering = ["dia", "inicio"]
+
+    def __str__(self):
+        return f"{self.nome} ({self.get_dia_display()} {self.inicio:%H:%M})"
+
+    def clean(self):
+        if self.inicio and self.fim and self.fim <= self.inicio:
+            raise ValidationError({"fim": "O fim deve ser depois do início."})
+
+
 class Membro(models.Model):
     usuario = models.OneToOneField(
         settings.AUTH_USER_MODEL,
@@ -97,7 +127,12 @@ class Membro(models.Model):
         "matriculado em", default=timezone.localdate, validators=[nao_no_futuro]
     )
     ativo = models.BooleanField("ativo", default=True)
-    plano_valido_ate = models.DateField("plano válido até", null=True, blank=True)
+    plano_valido_ate = models.DateField(
+        "plano válido até", null=True, blank=True, help_text="Vazio: sem cobrança."
+    )
+    trancado_desde = models.DateField("trancado desde", null=True, blank=True)
+    responsavel_nome = models.CharField("responsável (menor de 18)", max_length=120, blank=True)
+    responsavel_contato = models.CharField("contato do responsável", max_length=60, blank=True)
     situacao_faixa_preta = models.CharField(
         "registro de faixa-preta", max_length=20, blank=True, choices=Situacao.choices
     )
@@ -108,6 +143,19 @@ class Membro(models.Model):
 
     def __str__(self):
         return self.nome
+
+    @property
+    def menor(self):
+        return regras.idade_real(self.nascimento, timezone.localdate()) < 18
+
+    def clean(self):
+        """Vale para a tela, o CSV, a API e o Admin."""
+        super().clean()
+        completo = self.responsavel_nome and self.responsavel_contato
+        if self.nascimento and self.menor and not completo:
+            raise ValidationError(
+                {"responsavel_nome": "Menor de 18 anos: informe o responsável e o contato."}
+            )
 
     def save(self, *args, **kwargs):
         campos = ("nome", "faixa", "graus", "faixa_desde", "presencas_anteriores")
@@ -125,6 +173,59 @@ class Membro(models.Model):
             # A conferência valia para o nome anterior.
             self.situacao_faixa_preta, self.conferido_em = "", None
         super().save(*args, **kwargs)
+        if antes and (self.faixa, self.graus) != (antes["faixa"], antes["graus"]):
+            trocou_de_faixa = self.faixa != antes["faixa"]
+            Graduacao.objects.create(
+                membro=self,
+                faixa=self.faixa,
+                graus=self.graus,
+                data=self.faixa_desde if trocou_de_faixa else timezone.localdate(),
+            )
+
+
+class Graduacao(models.Model):
+    """Uma faixa ou um grau recebido. O Membro grava sozinho quando um dos dois muda."""
+
+    membro = models.ForeignKey(Membro, on_delete=models.CASCADE, related_name="graduacoes")
+    faixa = models.CharField(max_length=20, choices=Faixa.choices)
+    graus = models.PositiveSmallIntegerField()
+    data = models.DateField()
+
+    class Meta:
+        ordering = ["-data", "-id"]
+
+    def __str__(self):
+        return f"{self.membro}: {self.get_faixa_display()}, {self.graus}º grau"
+
+
+class Pagamento(models.Model):
+    """Um recebimento registrado à mão pelo professor."""
+
+    class Forma(models.TextChoices):
+        PIX = "pix", "Pix"
+        DINHEIRO = "dinheiro", "Dinheiro"
+        CARTAO = "cartao", "Cartão"
+        OUTRO = "outro", "Outro"
+
+    membro = models.ForeignKey(Membro, on_delete=models.CASCADE, related_name="pagamentos")
+    data = models.DateField("data", default=timezone.localdate)
+    valor = models.DecimalField(
+        "valor (R$)", max_digits=8, decimal_places=2, validators=[MinValueValidator(0)]
+    )
+    forma = models.CharField("forma", max_length=10, choices=Forma.choices)
+    meses = models.PositiveSmallIntegerField(
+        "meses", default=1, validators=[MinValueValidator(1), MaxValueValidator(12)]
+    )
+    valido_ate = models.DateField("plano válido até")
+    registrado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL
+    )
+
+    class Meta:
+        ordering = ["-data", "-id"]
+
+    def __str__(self):
+        return f"{self.membro}: R$ {self.valor} em {self.data:%d/%m/%Y}"
 
 
 class Entrada(models.Model):
@@ -140,6 +241,7 @@ class Entrada(models.Model):
     lancada_por = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL
     )
+    turma = models.ForeignKey(Turma, null=True, blank=True, on_delete=models.SET_NULL)
 
     class Meta:
         ordering = ["-momento"]

@@ -2,7 +2,18 @@ from datetime import date
 
 from django.contrib import admin
 
-from .models import Academia, Conteudo, Entrada, Membro, RegistroExercicio, Treino
+from . import regras
+from .models import (
+    Academia,
+    Conteudo,
+    Entrada,
+    Graduacao,
+    Membro,
+    Pagamento,
+    RegistroExercicio,
+    Treino,
+    Turma,
+)
 
 
 @admin.action(description="Ativar membros selecionados")
@@ -25,9 +36,7 @@ class MembroAdmin(admin.ModelAdmin):
 
     @admin.display(description="Idade")
     def idade(self, obj):
-        hoje = date.today()
-        n = obj.nascimento
-        return hoje.year - n.year - ((hoje.month, hoje.day) < (n.month, n.day))
+        return regras.idade_real(obj.nascimento, date.today())
 
 
 @admin.register(Academia)
@@ -59,3 +68,7 @@ class ConteudoAdmin(admin.ModelAdmin):
     list_display = ("titulo", "serie", "ordem", "credito")
     list_filter = ("serie",)
     search_fields = ("titulo",)
+
+
+# Para corrigir um pagamento ou uma graduação lançados por engano.
+admin.site.register([Pagamento, Graduacao, Turma])

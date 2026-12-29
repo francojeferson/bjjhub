@@ -2,9 +2,10 @@
 
 import io
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pandas as pd
+from dateutil.relativedelta import relativedelta
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.db import transaction
@@ -14,7 +15,7 @@ from django.utils import timezone
 from PIL import Image, ImageOps
 
 from . import regras
-from .models import AmostraFC, Entrada, Faixa, Membro, Treino
+from .models import AmostraFC, Entrada, Faixa, Membro, Pagamento, Treino
 
 
 def ler_texto(arquivo):
@@ -85,6 +86,14 @@ def processar_foto(arquivo):
     return ContentFile(saida.getvalue(), name=f"{uuid.uuid4().hex}.jpg")
 
 
+def turmas_de_hoje(academia):
+    return academia.turmas.filter(dia=timezone.localdate().weekday())
+
+
+def _turma_agora(academia):
+    return regras.turma_do_horario(turmas_de_hoje(academia), timezone.localtime().time())
+
+
 def registrar_checkin(membro, latitude, longitude, precisao, foto=None):
     """Aplica as regras e grava a entrada. As coordenadas do aluno não são gravadas."""
     academia = membro.academia
@@ -101,9 +110,11 @@ def registrar_checkin(membro, latitude, longitude, precisao, foto=None):
         distancia,
         erro_gps,
         academia.raio_m if localizada else None,
+        membro.trancado_desde,
     )
     entrada = Entrada(
         membro=membro,
+        turma=_turma_agora(academia),
         liberada=liberada,
         motivo=motivo,
         distancia_m=None if distancia is None else round(distancia),
@@ -116,6 +127,51 @@ def registrar_checkin(membro, latitude, longitude, precisao, foto=None):
     return entrada
 
 
+def lancar_entrada(membro, usuario):
+    """Entrada pelo professor. O bloqueio de matrícula e de mensalidade vale aqui também."""
+    motivo = regras.impedimento(
+        membro.ativo, membro.trancado_desde, membro.plano_valido_ate, timezone.localdate()
+    )
+    return Entrada.objects.create(
+        membro=membro,
+        turma=_turma_agora(membro.academia),
+        liberada=not motivo,
+        motivo=motivo or "Lançada pelo professor.",
+        lancada_por=usuario,
+    )
+
+
+@transaction.atomic
+def registrar_pagamento(membro, usuario, valor, forma, meses, vencimento):
+    """Estende o plano a partir do vencimento que a tela mostrou (None: a partir de hoje)."""
+    # shortcut: somar meses a um dia 31 passa a vencer no 28; corrigir se a academia reclamar.
+    novo = (vencimento or timezone.localdate()) + relativedelta(months=meses)
+    # Só grava se o vencimento não mudou: um clique duplo não registra dois pagamentos.
+    atual = Membro.objects.filter(pk=membro.pk, plano_valido_ate=vencimento)
+    if not atual.update(plano_valido_ate=novo):
+        raise ValueError("Este pagamento já foi registrado. Confira o vencimento.")
+    return Pagamento.objects.create(
+        membro=membro,
+        valor=valor,
+        forma=forma,
+        meses=meses,
+        valido_ate=novo,
+        registrado_por=usuario,
+    )
+
+
+def alternar_trancamento(membro, hoje=None):
+    """Tranca, ou destranca e devolve ao vencimento os dias parados."""
+    hoje = hoje or timezone.localdate()
+    if membro.trancado_desde:
+        if membro.plano_valido_ate:
+            membro.plano_valido_ate += timedelta(days=(hoje - membro.trancado_desde).days)
+        membro.trancado_desde = None
+    else:
+        membro.trancado_desde = hoje
+    membro.save(update_fields=["plano_valido_ate", "trancado_desde"])
+
+
 COLUNAS_MEMBROS = [
     "nome",
     "nascimento",
@@ -125,6 +181,7 @@ COLUNAS_MEMBROS = [
     "presencas_anteriores",
     "plano_valido_ate",
 ]
+OPCIONAIS = {"matriculado_em", "responsavel_nome", "responsavel_contato"}
 FAIXAS = {**{valor: valor for valor in Faixa.values}, **{r.lower(): v for v, r in Faixa.choices}}
 
 
@@ -163,6 +220,8 @@ def _membro(linha, academia):
         # Sem data de matrícula, a da faixa atual é a informação mais antiga disponível.
         matriculado_em=_data(matricula, "matriculado_em") if matricula else faixa_desde,
         plano_valido_ate=_data(plano, "plano_valido_ate") if plano else None,
+        responsavel_nome=linha.get("responsavel_nome", ""),
+        responsavel_contato=linha.get("responsavel_contato", ""),
     )
     try:
         membro.full_clean(exclude=["academia", "usuario"])
@@ -184,7 +243,7 @@ def importar_membros(arquivo, academia):
     except ValueError as erro:
         raise ValueError("Não foi possível ler o arquivo CSV.") from erro
     tabela.columns = [str(coluna).strip().lower() for coluna in tabela.columns]
-    if set(tabela.columns) - {"matriculado_em"} != set(COLUNAS_MEMBROS):
+    if set(tabela.columns) - OPCIONAIS != set(COLUNAS_MEMBROS):
         raise ValueError(f"O CSV precisa das colunas {';'.join(COLUNAS_MEMBROS)}.")
     if len(tabela) > 2000:
         raise ValueError("Importe no máximo 2000 membros por vez.")

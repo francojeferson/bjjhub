@@ -8,12 +8,13 @@
 </form>
 <div class="table-responsive">
 <table class="table align-middle">
-    <thead><tr><th scope="col">Hora</th><th scope="col">Membro</th><th scope="col">Resultado</th><th scope="col">Distância</th><th scope="col">Foto</th></tr></thead>
+    <thead><tr><th scope="col">Hora</th><th scope="col">Membro</th><th scope="col">Turma</th><th scope="col">Resultado</th><th scope="col">Distância</th><th scope="col">Foto</th></tr></thead>
     <tbody>
     {% for e in entradas %}
         <tr>
             <td>{{ e.momento|date:"H:i" }}</td>
             <td>{{ e.membro.nome }}</td>
+            <td>{{ e.turma.nome|default:"-" }}</td>
             <td>
                 <span class="badge {% if e.liberada %}text-bg-success{% else %}text-bg-danger{% endif %}">{% if e.liberada %}LIBERADO{% else %}BLOQUEADO{% endif %}</span>
                 {{ e.motivo }}
@@ -22,7 +23,7 @@
             <td>{% if e.foto %}<a href="{% url 'entrada_foto' e.pk %}" target="_blank" rel="noopener">Ver</a>{% endif %}</td>
         </tr>
     {% empty %}
-        <tr><td colspan="5">Nenhuma entrada neste dia.</td></tr>
+        <tr><td colspan="6">Nenhuma entrada neste dia.</td></tr>
     {% endfor %}
     </tbody>
 </table>

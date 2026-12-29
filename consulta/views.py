@@ -8,7 +8,7 @@ from academia.acesso import ProfessorMixin
 from academia.models import Membro
 
 from . import ranking, servicos
-from .fontes import consultar
+from .fontes import validar
 from .forms import ConsultaForm, RankingAtletaForm, RankingEquipeForm
 
 
@@ -18,10 +18,13 @@ def consulta(request):
     contexto = {"form": form}
     if form.is_valid():
         try:
-            contexto["resultados"] = consultar(**form.cleaned_data)
+            contexto["resultados"] = servicos.consultar_com_cota(request.user, **form.cleaned_data)
             contexto["momento"] = timezone.localtime()
         except ValueError as erro:
             form.add_error("termo", str(erro))
+        except servicos.LimiteDeConsultas as erro:
+            messages.error(request, str(erro))
+    contexto["restantes"] = servicos.consultas_restantes(request.user)
     return render(request, "consulta/consulta.html", contexto)
 
 
@@ -31,15 +34,28 @@ def rankings(request):
     atleta = RankingAtletaForm(request.GET if qual == "atleta" else None)
     equipe = RankingEquipeForm(request.GET if qual == "equipe" else None, prefix=None)
     contexto = {"atleta": atleta, "equipe": equipe}
-    if qual == "atleta" and atleta.is_valid():
-        contexto["resultado"] = ranking.consultar_atleta(**atleta.cleaned_data)
-    elif qual == "equipe" and equipe.is_valid():
-        contexto["resultado"] = ranking.consultar_equipe(equipe.cleaned_data["nome"])
+    try:
+        if qual == "atleta" and atleta.is_valid():
+            servicos.gastar_consulta(request.user)
+            contexto["resultado"] = ranking.consultar_atleta(**atleta.cleaned_data)
+        elif qual == "equipe" and equipe.is_valid():
+            servicos.gastar_consulta(request.user)
+            contexto["resultado"] = ranking.consultar_equipe(equipe.cleaned_data["nome"])
+    except servicos.LimiteDeConsultas as erro:
+        messages.error(request, str(erro))
+    contexto["restantes"] = servicos.consultas_restantes(request.user)
     return render(request, "consulta/ranking.html", contexto)
 
 
-def _avisar(request, gravou):
-    if gravou:
+def _conferir(request, conferir, registro, tipo):
+    """Uma conferência também é uma consulta: valida, conta na cota e grava."""
+    try:
+        validar(tipo, registro.nome)
+        servicos.gastar_consulta(request.user)
+    except (ValueError, servicos.LimiteDeConsultas) as erro:
+        messages.error(request, str(erro))
+        return
+    if conferir(registro):
         messages.success(request, "Registro conferido.")
     else:
         messages.warning(request, "A fonte não respondeu. O registro anterior foi mantido.")
@@ -51,12 +67,12 @@ class AcademiaView(ProfessorMixin, TemplateView):
 
 class ConferirAcademiaView(ProfessorMixin, View):
     def post(self, request):
-        _avisar(request, servicos.conferir_academia(self.membro.academia))
+        _conferir(request, servicos.conferir_academia, self.membro.academia, "equipe")
         return redirect("academia")
 
 
 class ConferirMembroView(ProfessorMixin, View):
     def post(self, request, pk):
         membro = get_object_or_404(Membro, pk=pk, academia=self.membro.academia, faixa="preta")
-        _avisar(request, servicos.conferir_faixa_preta(membro))
+        _conferir(request, servicos.conferir_faixa_preta, membro, "faixa_preta")
         return redirect("membro_editar", pk=membro.pk)

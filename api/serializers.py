@@ -22,8 +22,19 @@ class MembroSerializer(serializers.ModelSerializer):
             "matriculado_em",
             "ativo",
             "plano_valido_ate",
+            "trancado_desde",
+            "responsavel_nome",
+            "responsavel_contato",
             "presencas",
         ]
+        read_only_fields = ["trancado_desde"]
+
+    def validate(self, dados):
+        """A regra do responsável mora no modelo: aqui só se junta o novo com o gravado."""
+        campos = ("nascimento", "responsavel_nome", "responsavel_contato")
+        juntos = {c: dados.get(c, getattr(self.instance, c, "")) for c in campos}
+        Membro(**juntos).clean()
+        return dados
 
     def get_presencas(self, membro) -> int:
         return presencas_na_faixa(membro)

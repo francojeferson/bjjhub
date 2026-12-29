@@ -3,6 +3,7 @@
 {% if membro_atual %}
     <h1 class="h3">{{ membro_atual.nome }}</h1>
     <p class="text-secondary">{{ membro_atual.academia }} · faixa {{ membro_atual.get_faixa_display|lower }}</p>
+    {% if aviso %}<div class="alert alert-warning">{{ aviso }}</div>{% endif %}
     <p><a class="btn btn-primary btn-lg" href="{% url 'checkin' %}">Fazer check-in</a></p>
     <div class="row g-3">
         <div class="col-sm-4"><div class="card card-body">

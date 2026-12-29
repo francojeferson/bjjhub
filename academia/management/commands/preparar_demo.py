@@ -11,7 +11,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from academia.acesso import GRUPO_ALUNO, GRUPO_PROFESSOR
-from academia.models import Academia, Entrada, Membro, Treino
+from academia.models import Academia, Entrada, Membro, Pagamento, Treino, Turma
 from ia import evasao
 from ia.models import Amostra
 
@@ -30,6 +30,11 @@ ALUNOS = [
     ("Lara Inventada", 31, "roxa", 70, 1),
     ("Miguel Hipotético", 7, "branca", 6, 2),
 ]
+
+
+# Plano de cada aluno, em dias a partir de hoje: -8 mostra o aviso e -20, o bloqueio.
+PLANOS = {5: -20, 8: -8}
+TURMAS = [("Adulto noite", (0, 1, 2, 3, 4), 19, 20), ("Kids", (1, 3), 17, 18)]
 
 
 def _conta(login, grupo, senha):
@@ -90,6 +95,11 @@ class Command(BaseCommand):
             return
         sorteio = random.Random(42)
         hoje = timezone.localdate()
+        for nome, dias, inicio, fim in TURMAS:
+            for dia in dias:
+                Turma.objects.create(
+                    academia=academia, nome=nome, dia=dia, inicio=time(inicio), fim=time(fim)
+                )
         Membro.objects.create(
             usuario=_conta("professor", GRUPO_PROFESSOR, senha),
             academia=academia,
@@ -108,6 +118,15 @@ class Command(BaseCommand):
                 faixa_desde=hoje - timedelta(days=800),
                 matriculado_em=hoje - timedelta(days=200 + 90 * indice),
                 presencas_anteriores=sorteio.randint(0, 40),
-                plano_valido_ate=hoje + timedelta(days=-5 if indice == 5 else 30),
+                plano_valido_ate=hoje + timedelta(days=PLANOS.get(indice, 30)),
+                responsavel_nome="Responsável Demonstração" if idade < 18 else "",
+                responsavel_contato="(00) 00000-0000" if idade < 18 else "",
+            )
+            Pagamento.objects.create(
+                membro=membro,
+                data=membro.plano_valido_ate - timedelta(days=30),
+                valor=150 if idade >= 16 else 120,
+                forma=sorteio.choice(Pagamento.Forma.values),
+                valido_ate=membro.plano_valido_ate,
             )
             _historico(membro, ultimo, por_semana, sorteio)

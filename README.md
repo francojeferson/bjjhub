@@ -8,6 +8,16 @@ O BJJHub responde 3 perguntas:
 2. Este aluno pode treinar hoje?
 3. Como está o treino deste aluno?
 
+## Mensalidade, turmas e matrícula
+
+- O professor registra cada pagamento em **Cobrança**, com o botão **Recebi**. O botão estende o plano.
+- Com 7 dias de atraso, o aluno vê um aviso. Com 15 dias, o app bloqueia a entrada. Coloque essa regra no contrato.
+- O lançamento manual do professor segue o mesmo bloqueio.
+- Um plano sem data de validade não tem cobrança.
+- **Trancar** pausa o vencimento. **Destrancar** devolve os dias parados.
+- Um menor de 18 anos precisa de um responsável no cadastro, e não vê a cobrança.
+- Cada usuário faz 10 consultas à IBJJF e à CBJJ por mês.
+
 ## Os 3 serviços de IA
 
 | Endpoint | Operação | Precisa de chave |
@@ -92,7 +102,7 @@ Entrada inválida, que devolve 400 com o erro de cada campo:
 | 401 | Sem token ou token vencido |
 | 403 | O seu papel não permite a operação |
 | 404 | O registro não existe na sua academia |
-| 429 | Requisições demais. Aguarde um minuto |
+| 429 | Requisições demais (aguarde um minuto), ou as 10 consultas do mês acabaram |
 | 502 | O serviço de IA externo respondeu errado |
 | 503 | Falta a chave da Groq ou o modelo ainda não foi treinado |
 | 504 | O serviço de IA externo demorou |

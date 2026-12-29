@@ -140,11 +140,17 @@ def _consultar_fonte(tipo, termo, fonte, endereco, parametro, oficial):
     return Resultado(fonte, situacao, candidatos, oficial)
 
 
-def consultar(tipo, termo):
-    """Uma lista com o resultado de cada fonte. ValueError se o pedido for inválido."""
+def validar(tipo, termo):
+    """O termo pronto para a fonte. ValueError se o pedido for inválido."""
     if tipo not in FONTES:
         raise ValueError("Escolha faixa-preta ou equipe.")
     termo = " ".join(termo.split())[:100]
     if len(termo) < 3 or not palavras(termo):
         raise ValueError("Digite 3 caracteres ou mais.")
+    return termo
+
+
+def consultar(tipo, termo):
+    """Uma lista com o resultado de cada fonte. ValueError se o pedido for inválido."""
+    termo = validar(tipo, termo)
     return [_consultar_fonte(tipo, termo, *fonte) for fonte in FONTES[tipo]]

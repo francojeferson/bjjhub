@@ -33,5 +33,11 @@
 </table>
 </div>
 <p class="text-secondary">TEP: esforço percebido. TTP: técnica percebida. TDP: desconforto percebido.</p>
+{% if graduacoes %}
+<h2 class="h5">Histórico de graduações</h2>
+<ul>
+    {% for g in graduacoes %}<li>{{ g.data|date:"d/m/Y" }}: faixa {{ g.get_faixa_display|lower }}{% if g.graus %}, {{ g.graus }}º grau{% endif %}</li>{% endfor %}
+</ul>
+{% endif %}
 {{ grafico|safe }}
 {% endblock %}

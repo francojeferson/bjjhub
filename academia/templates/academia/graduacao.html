@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% block titulo %}Graduação{% endblock %}
 {% block conteudo %}
-<h1 class="h3">Próxima faixa</h1>
-<p class="text-secondary">Idade e tempo mínimo seguem a IBJJF. A meta de presença é da academia. A decisão é do professor.</p>
+<h1 class="h3">Graduação</h1>
+<p class="text-secondary">Idade e tempo mínimo seguem a IBJJF. A meta de presença é da academia, e os 4 graus dividem essa meta. A decisão é do professor.</p>
 <div class="table-responsive">
 <table class="table table-hover">
-    <thead><tr><th>Membro</th><th>Faixa atual</th><th>Próxima</th><th>Situação</th></tr></thead>
+    <thead><tr><th>Membro</th><th>Faixa atual</th><th>Próxima faixa</th><th>Situação</th><th>Grau</th></tr></thead>
     <tbody>
-    {% for membro, situacao, proxima in linhas %}
+    {% for membro, situacao, proxima, grau in linhas %}
         <tr>
             <td><a href="{% url 'diario_membro' membro.pk %}">{{ membro.nome }}</a></td>
             <td>{{ membro.get_faixa_display }}</td>
@@ -19,9 +19,10 @@
                     {% for motivo in situacao.motivos %}{{ motivo }} {% endfor %}
                 {% endif %}
             </td>
+            <td>{% if grau %}<span class="badge text-bg-success">Pronto para o {{ grau }}º grau</span>{% endif %}</td>
         </tr>
     {% empty %}
-        <tr><td colspan="4">Nenhum membro ativo com próxima faixa.</td></tr>
+        <tr><td colspan="5">Nenhum membro ativo com faixa ou grau a receber.</td></tr>
     {% endfor %}
     </tbody>
 </table>

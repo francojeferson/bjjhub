@@ -1,13 +1,22 @@
 """Liga os modelos de IA aos dados da academia. Usado pelas telas e pela API."""
 
 from datetime import timedelta
+from types import SimpleNamespace
 
 from django.utils import timezone
+from rest_framework.throttling import ScopedRateThrottle
 
 from academia.models import Faixa
 from academia.servicos import dias_com_entrada, taxas
 
 from . import evasao, llm
+
+LIMITE_DA_IA = "Muitos pedidos à IA. Aguarde um minuto."
+
+
+def dentro_do_limite(request):
+    """Os botões de IA das telas dividem com a API o limite por minuto de cada usuário."""
+    return ScopedRateThrottle().allow_request(request, SimpleNamespace(throttle_scope="ia"))
 
 
 def _limitar(valor, campo):

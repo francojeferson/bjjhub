@@ -1,10 +1,11 @@
-{% if membro_atual %}<li class="nav-item"><a class="nav-link" href="{% url 'checkin' %}">Check-in</a></li><li class="nav-item"><a class="nav-link" href="{% url 'diario' %}">Diário</a></li>{% endif %}
+{% if membro_atual %}<li class="nav-item"><a class="nav-link" href="{% url 'checkin' %}">Check-in</a></li><li class="nav-item"><a class="nav-link" href="{% url 'diario' %}">Diário</a></li><li class="nav-item"><a class="nav-link" href="{% url 'mensalidade' %}">Mensalidade</a></li><li class="nav-item"><a class="nav-link" href="{% url 'turmas' %}">Turmas</a></li>{% endif %}
 <li class="nav-item"><a class="nav-link" href="{% url 'videos' %}">Estudo</a></li>
 <li class="nav-item"><a class="nav-link" href="{% url 'consulta' %}">Consulta</a></li>
 {% if eh_professor %}
 <li class="nav-item"><a class="nav-link" href="{% url 'academia' %}">Academia</a></li>
 <li class="nav-item"><a class="nav-link" href="{% url 'membro_lista' %}">Membros</a></li>
 <li class="nav-item"><a class="nav-link" href="{% url 'entradas' %}">Entradas</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'cobranca' %}">Cobrança</a></li>
 <li class="nav-item"><a class="nav-link" href="{% url 'graduacao' %}">Graduação</a></li>
 <li class="nav-item"><a class="nav-link" href="{% url 'ia_inicio' %}">IA</a></li>
 {% endif %}

@@ -4,7 +4,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 
 from .acesso import GRUPO_ALUNO
-from .models import Academia, Membro, RegistroExercicio, Treino
+from .models import Academia, Membro, Pagamento, RegistroExercicio, Treino, Turma
 
 DATA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
@@ -32,6 +32,8 @@ class MembroForm(forms.ModelForm):
             "matriculado_em",
             "ativo",
             "plano_valido_ate",
+            "responsavel_nome",
+            "responsavel_contato",
         ]
         widgets = {
             "nascimento": DATA,
@@ -70,6 +72,25 @@ class MembroForm(forms.ModelForm):
             membro.usuario.groups.add(Group.objects.get(name=GRUPO_ALUNO))
         membro.save()
         return membro
+
+
+class PagamentoForm(forms.ModelForm):
+    # O vencimento que a tela mostrou, para não registrar o mesmo pagamento duas vezes.
+    vencimento = forms.DateField(required=False, widget=forms.HiddenInput)
+
+    class Meta:
+        model = Pagamento
+        fields = ["valor", "forma", "meses"]
+
+
+class TurmaForm(forms.ModelForm):
+    class Meta:
+        model = Turma
+        fields = ["nome", "dia", "inicio", "fim"]
+        widgets = {
+            "inicio": forms.TimeInput(attrs={"type": "time"}),
+            "fim": forms.TimeInput(attrs={"type": "time"}),
+        }
 
 
 class CheckinForm(forms.Form):

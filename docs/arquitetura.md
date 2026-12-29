@@ -28,6 +28,10 @@ As telas e a API chamam as mesmas funções. Cada regra existe em um único luga
 | Modelo | Papel |
 | --- | --- |
 | `Academia` | Equipe, local do check-in e registro oficial |
+| `Turma` | Dia e horário de aula. O check-in liga a entrada à turma |
+| `Pagamento` | Mensalidade recebida, registrada à mão |
+| `Graduacao` | Faixa ou grau recebido, gravado quando o membro muda |
+| `Cota` (app `consulta`) | Consultas à IBJJF e à CBJJ de cada usuário no mês |
 | `Membro` | Aluno ou professor, com faixa e conta opcional |
 | `Entrada` | Check-in. Uma entrada liberada é a presença do dia |
 | `Treino`, `RegistroExercicio`, `AmostraFC` | Diário de treino |
@@ -40,6 +44,8 @@ As telas e a API chamam as mesmas funções. Cada regra existe em um único luga
 - Cada consulta ao banco filtra pela academia do usuário. Um registro de outra academia responde 404.
 - O login bloqueia a dupla usuário e IP depois de 5 senhas erradas (`django-axes`).
 - A API limita requisições por usuário: 120 por minuto, 20 na consulta e 10 nos serviços de IA.
+- Cada usuário faz 10 consultas à IBJJF e à CBJJ por mês, na tela e na API.
+- Os botões de IA das telas dividem o limite por minuto da API.
 - O check-in grava a distância, e não as coordenadas do aluno.
 - Excluir um membro exclui a conta de acesso e as fotos.
 - A foto é regravada sem metadados. Apenas o aluno e o professor da academia podem abrir a foto.
