@@ -157,6 +157,9 @@ GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
 GROQ_MODEL = os.getenv("GROQ_MODEL", "").strip() or "openai/gpt-oss-20b"
 MODELO_EVASAO = BASE_DIR / "var" / "modelo_evasao.joblib"
 
+# Pasta que contém os repositórios de vídeo. Sem ela, o catálogo avisa que o arquivo falta.
+MIDIA_DIR = Path(os.environ["BJJHUB_MIDIA"]) if os.getenv("BJJHUB_MIDIA", "").strip() else None
+
 TEST_RUNNER = "config.testes.Silencioso"
 
 LOGGING = {
