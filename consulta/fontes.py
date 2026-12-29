@@ -61,15 +61,11 @@ class _SemRedirecionamento(urllib.request.HTTPRedirectHandler):
         return None  # um redirecionamento (para /404) é fonte quebrada
 
 
-def _abrir(url):
-    pedido = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": "bjjhub/1.0",
-            "X-Requested-With": "XMLHttpRequest",
-            "Accept": "application/json",
-        },
-    )
+def _abrir(url, ajax=True):
+    cabecalhos = {"User-Agent": "bjjhub/1.0"}
+    if ajax:
+        cabecalhos.update({"X-Requested-With": "XMLHttpRequest", "Accept": "application/json"})
+    pedido = urllib.request.Request(url, headers=cabecalhos)
     abridor = urllib.request.build_opener(_SemRedirecionamento)
     with abridor.open(pedido, timeout=10) as resposta:
         return resposta.read(2_000_000)
