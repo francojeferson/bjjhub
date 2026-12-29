@@ -1,0 +1,19 @@
+# ambiente e segredos
+.venv/
+.env
+__pycache__/
+*.pyc
+.ruff_cache/
+
+# dados locais
+db.sqlite3
+media/
+var/
+staticfiles/
+
+# notas internas: pesquisa, decisões e planos ficam fora do repositório público
+docs/pesquisa/
+docs/superpowers/
+spikes/
+.claude/
+.superpowers/
