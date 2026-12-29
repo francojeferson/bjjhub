@@ -12,5 +12,6 @@ urlpatterns = [
         name="senha",
     ),
     path("senha/ok/", auth_views.PasswordChangeDoneView.as_view(), name="senha_ok"),
+    path("api/v1/", include("api.urls")),
     path("", include("academia.urls")),
 ]

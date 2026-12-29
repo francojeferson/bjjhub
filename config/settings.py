@@ -35,7 +35,11 @@ INSTALLED_APPS = [
     "axes",
     "django_bootstrap5",
     "django_tables2",
+    "django_filters",
+    "rest_framework",
+    "drf_spectacular",
     "academia",
+    "api",
 ]
 
 MIDDLEWARE = [
@@ -48,6 +52,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "axes.middleware.AxesMiddleware",
+    "config.middleware.LogDaApi",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -105,12 +110,42 @@ STATIC_ROOT.mkdir(exist_ok=True)  # o WhiteNoise avisa se a pasta não existe
 # media/ guarda as fotos de check-in. Nenhuma rota serve a pasta direto: só views com login.
 MEDIA_ROOT = BASE_DIR / "media"
 
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_FILTER_BACKENDS": [
+        "django_filters.rest_framework.DjangoFilterBackend",
+        "rest_framework.filters.SearchFilter",
+        "rest_framework.filters.OrderingFilter",
+    ],
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 10,
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.UserRateThrottle",
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.ScopedRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {"user": "120/min", "anon": "10/min", "ia": "10/min"},
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "EXCEPTION_HANDLER": "api.erros.tratar",
+}
+SIMPLE_JWT = {"ACCESS_TOKEN_LIFETIME": timedelta(minutes=30)}
+SPECTACULAR_SETTINGS = {
+    "TITLE": "API do BJJHub",
+    "DESCRIPTION": "Membros, diário de treino, consulta IBJJF e CBJJ e serviços de IA.",
+    "VERSION": "1.0.0",
+    "CONTACT": {"url": "https://github.com/francojeferson"},
+    "SERVE_INCLUDE_SCHEMA": False,
+}
+
 DJANGO_TABLES2_TEMPLATE = "django_tables2/bootstrap5.html"
 
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+
+TEST_RUNNER = "config.testes.Silencioso"
 
 LOGGING = {
     "version": 1,
