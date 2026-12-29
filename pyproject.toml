@@ -31,3 +31,5 @@ extend-exclude = ["docs", "spikes", "migrations"]
 
 [tool.ruff.lint]
 extend-select = ["E", "I", "UP", "B"]
+# RUF012 acusa os atributos de classe padrão do Django (Meta, ordering, list_display).
+ignore = ["RUF012"]
