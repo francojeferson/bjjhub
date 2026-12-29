@@ -3,6 +3,7 @@
 {% block titulo %}Consulta{% endblock %}
 {% block conteudo %}
 <h1 class="h3">Consulta IBJJF e CBJJ</h1>
+<p><a href="{% url 'ranking' %}">Procurar nos rankings</a></p>
 <form method="get" style="max-width: 32rem">
     {% bootstrap_form form %}
     {% bootstrap_button "Consultar" button_type="submit" %}

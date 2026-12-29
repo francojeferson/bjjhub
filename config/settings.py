@@ -160,6 +160,9 @@ MODELO_EVASAO = BASE_DIR / "var" / "modelo_evasao.joblib"
 # Pasta que contém os repositórios de vídeo. Sem ela, o catálogo avisa que o arquivo falta.
 MIDIA_DIR = Path(os.environ["BJJHUB_MIDIA"]) if os.getenv("BJJHUB_MIDIA", "").strip() else None
 
+# Ano no endereço dos rankings. Atualize quando a página da nova temporada existir.
+TEMPORADA_RANKING = int(os.getenv("TEMPORADA_RANKING") or 2026)
+
 TEST_RUNNER = "config.testes.Silencioso"
 
 LOGGING = {

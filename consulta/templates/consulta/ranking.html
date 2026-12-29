@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load django_bootstrap5 %}
+{% block titulo %}Rankings{% endblock %}
+{% block conteudo %}
+<h1 class="h3">Rankings</h1>
+<div class="alert alert-info">O ranking mostra quem pontuou em campeonatos. Ele <strong>não é registro de filiação</strong>.</div>
+<div class="row g-4">
+    <form method="get" class="col-md-7">
+        <h2 class="h5">Atleta</h2>
+        <input type="hidden" name="o" value="atleta">
+        {% bootstrap_form atleta %}
+        {% bootstrap_button "Procurar atleta" button_type="submit" %}
+    </form>
+    <form method="get" class="col-md-5">
+        <h2 class="h5">Equipe (IBJJF)</h2>
+        <input type="hidden" name="o" value="equipe">
+        {% bootstrap_form equipe %}
+        {% bootstrap_button "Procurar equipe" button_type="submit" %}
+    </form>
+</div>
+{% if resultado %}
+<hr>
+{% if resultado.situacao == "ok" %}
+<div class="table-responsive">
+<table class="table table-striped">
+    <thead><tr><th>Ranking</th><th>Posição</th><th>Nome</th><th>Equipe</th><th>Pontos</th></tr></thead>
+    <tbody>
+    {% for linha in resultado.linhas %}
+        <tr><td>{{ linha.quadro|default:"Geral" }}</td><td>{{ linha.posicao }}</td><td>{{ linha.nome }}</td><td>{{ linha.equipe }}</td><td>{{ linha.pontos }}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% elif resultado.situacao == "sem_resultado" %}
+<p>Nenhum resultado no ranking desta temporada com estes filtros.</p>
+{% else %}
+<p>INDISPONÍVEL: a fonte não respondeu como o esperado.</p>
+{% endif %}
+<a href="{{ resultado.url_oficial }}" target="_blank" rel="noopener">Ver na fonte</a>
+{% endif %}
+{% endblock %}

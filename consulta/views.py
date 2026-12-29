@@ -7,9 +7,9 @@ from django.views.generic import TemplateView, View
 from academia.acesso import ProfessorMixin
 from academia.models import Membro
 
-from . import servicos
+from . import ranking, servicos
 from .fontes import consultar
-from .forms import ConsultaForm
+from .forms import ConsultaForm, RankingAtletaForm, RankingEquipeForm
 
 
 @login_required
@@ -23,6 +23,19 @@ def consulta(request):
         except ValueError as erro:
             form.add_error("termo", str(erro))
     return render(request, "consulta/consulta.html", contexto)
+
+
+@login_required
+def rankings(request):
+    qual = request.GET.get("o")
+    atleta = RankingAtletaForm(request.GET if qual == "atleta" else None)
+    equipe = RankingEquipeForm(request.GET if qual == "equipe" else None, prefix=None)
+    contexto = {"atleta": atleta, "equipe": equipe}
+    if qual == "atleta" and atleta.is_valid():
+        contexto["resultado"] = ranking.consultar_atleta(**atleta.cleaned_data)
+    elif qual == "equipe" and equipe.is_valid():
+        contexto["resultado"] = ranking.consultar_equipe(equipe.cleaned_data["nome"])
+    return render(request, "consulta/ranking.html", contexto)
 
 
 def _avisar(request, gravou):
