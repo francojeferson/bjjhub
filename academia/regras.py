@@ -36,3 +36,17 @@ def avaliar_checkin(ativo, plano_valido_ate, hoje, distancia, precisao, raio):
     if distancia > raio + margem:
         return False, f"Fora da academia: a {distancia:.0f} m."
     return True, ""
+
+
+def fc_maxima(idade):
+    """Fórmula do material de condicionamento."""
+    return 205.8 - 0.685 * idade
+
+
+def sugerir_progressao(sessoes):
+    """sessoes: (TTP, TDP, TEP) das moderadas e altas, da mais nova para a mais antiga."""
+    ultimas = sessoes[:3]
+    return len(ultimas) == 3 and all(
+        None not in (ttp, tdp, tep) and ttp >= 8 and tdp <= 3 and tep >= 6
+        for ttp, tdp, tep in ultimas
+    )

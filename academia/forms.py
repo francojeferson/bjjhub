@@ -2,9 +2,10 @@ from django import forms
 from django.contrib.auth.models import Group, User
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
+from django.utils import timezone
 
 from .acesso import GRUPO_ALUNO
-from .models import Academia, Membro
+from .models import Academia, Membro, RegistroExercicio, Treino
 
 DATA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
@@ -98,10 +99,42 @@ class LocalForm(forms.ModelForm):
 
 
 class ArquivoForm(forms.Form):
-    arquivo = forms.FileField(label="Arquivo CSV")
+    arquivo = forms.FileField(label="Arquivo")
 
     def clean_arquivo(self):
         arquivo = self.cleaned_data["arquivo"]
         if arquivo.size > 1_000_000:
             raise forms.ValidationError("O arquivo tem mais de 1 MB.")
         return arquivo
+
+
+class TreinoForm(forms.ModelForm):
+    class Meta:
+        model = Treino
+        fields = ["data", "tipo", "intensidade", "tep", "ttp", "tdp", "notas"]
+        widgets = {"data": DATA, "notas": forms.Textarea(attrs={"rows": 2})}
+
+    def clean_data(self):
+        data = self.cleaned_data["data"]
+        if data > timezone.localdate():
+            raise forms.ValidationError("A data está no futuro.")
+        return data
+
+
+class ExercicioForm(forms.ModelForm):
+    class Meta:
+        model = RegistroExercicio
+        fields = ["exercicio", "nivel", "repeticoes", "batimentos", "tep", "ttp", "tdp"]
+
+
+Exercicios = forms.inlineformset_factory(
+    Treino, RegistroExercicio, form=ExercicioForm, extra=6, max_num=6, can_delete=False
+)
+
+
+def exercicios_da_planilha(dados=None, treino=None):
+    """Formulário com os 6 exercícios já listados. Linha não preenchida é ignorada."""
+    iniciais = [
+        {"exercicio": valor, "nivel": 1} for valor, _ in RegistroExercicio.Exercicio.choices
+    ]
+    return Exercicios(dados, instance=treino or Treino(), initial=iniciais)

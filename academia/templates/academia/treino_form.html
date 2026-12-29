@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load django_bootstrap5 %}
+{% block titulo %}Registrar treino{% endblock %}
+{% block conteudo %}
+<h1 class="h3">Registrar treino de {{ dono.nome }}</h1>
+<form method="post" class="card card-body mb-4">
+    {% csrf_token %}
+    <label class="form-label" for="relato">Como foi o treino? (opcional)</label>
+    <textarea class="form-control mb-2" id="relato" name="relato" maxlength="500" rows="2" placeholder="Condicionamento pesado, técnica boa, joelho doendo um pouco">{{ relato }}</textarea>
+    <p class="form-text">O texto é enviado a uma empresa externa (Groq), que sugere os campos. Não escreva nomes.</p>
+    <div><button class="btn btn-outline-primary" type="submit" name="acao" value="preencher">Preencher com IA</button></div>
+</form>
+<form method="post">
+    {% csrf_token %}
+    {% bootstrap_form form layout="horizontal" %}
+    <details class="mb-3" {% if form.tipo.value == "condicionamento" %}open{% endif %}>
+        <summary class="h5">Condicionamento: registro por exercício</summary>
+        <p class="text-secondary">Preencha quando o tipo for Condicionamento. TEP, TTP e TDP da sessão saem da média.</p>
+        {{ exercicios.management_form }}
+        {% bootstrap_formset_errors exercicios %}
+        <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>Exercício</th><th>Nível</th><th>Repetições</th><th>Batimentos</th><th>TEP</th><th>TTP</th><th>TDP</th></tr></thead>
+            <tbody>
+            {% for linha in exercicios %}
+                <tr>
+                {% for campo in linha.visible_fields %}
+                    <td>{{ campo }}{% for erro in campo.errors %}<div class="text-danger small">{{ erro }}</div>{% endfor %}</td>
+                {% endfor %}
+                {% for campo in linha.hidden_fields %}{{ campo }}{% endfor %}
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </details>
+    {% bootstrap_button "Salvar treino" button_type="submit" %}
+</form>
+{% endblock %}

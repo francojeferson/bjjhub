@@ -1,4 +1,4 @@
-{% if membro_atual %}<li class="nav-item"><a class="nav-link" href="{% url 'checkin' %}">Check-in</a></li>{% endif %}
+{% if membro_atual %}<li class="nav-item"><a class="nav-link" href="{% url 'checkin' %}">Check-in</a></li><li class="nav-item"><a class="nav-link" href="{% url 'diario' %}">Diário</a></li>{% endif %}
 <li class="nav-item"><a class="nav-link" href="{% url 'consulta' %}">Consulta</a></li>
 {% if eh_professor %}
 <li class="nav-item"><a class="nav-link" href="{% url 'academia' %}">Academia</a></li>

@@ -14,7 +14,7 @@ from django.utils import timezone
 from PIL import Image, ImageOps
 
 from . import regras
-from .models import Entrada, Faixa, Membro, Treino
+from .models import AmostraFC, Entrada, Faixa, Membro, Treino
 
 
 def ler_texto(arquivo):
@@ -213,3 +213,52 @@ def exportar_presencas(academia, inicio, fim):
     resumo = tabela.groupby(colunas[:3], sort=True).size().reset_index(name="entradas")
     resumo["data"] = resumo["data"].map(lambda dia: f"{dia:%d/%m/%Y}")
     return "\ufeff" + resumo.to_csv(sep=";", index=False, lineterminator="\r\n")
+
+
+def sessoes_intensas(membro, limite=3):
+    """(TTP, TDP, TEP) das últimas sessões de condicionamento moderadas ou altas."""
+    treinos = membro.treinos.filter(
+        tipo=Treino.Tipo.CONDICIONAMENTO,
+        intensidade__in=[Treino.Intensidade.MODERADA, Treino.Intensidade.ALTA],
+    )[:limite]
+    return [(ttp, tdp, tep) for tep, ttp, tdp in map(taxas, treinos)]
+
+
+def presencas_por_mes(membro, meses=6):
+    """[(rótulo 'mm/aaaa', dias presentes)], do mês mais antigo ao atual."""
+    hoje = timezone.localdate()
+    ano, mes = hoje.year, hoje.month
+    periodo = []
+    for _ in range(meses):
+        periodo.append((ano, mes))
+        ano, mes = (ano, mes - 1) if mes > 1 else (ano - 1, 12)
+    periodo.reverse()
+    inicio = hoje.replace(year=periodo[0][0], month=periodo[0][1], day=1)
+    dias = {
+        timezone.localdate(momento)
+        for momento in membro.entradas.filter(liberada=True, momento__date__gte=inicio).values_list(
+            "momento", flat=True
+        )
+    }
+    return [
+        (f"{m:02d}/{a}", sum(1 for d in dias if (d.year, d.month) == (a, m))) for a, m in periodo
+    ]
+
+
+def importar_fc(treino, arquivo):
+    """TXT com um batimento por linha. Valida tudo e substitui as amostras do treino."""
+    try:
+        linhas = [linha.strip() for linha in ler_texto(arquivo).splitlines() if linha.strip()]
+    except UnicodeDecodeError as erro:
+        raise ValueError("Envie um arquivo de texto.") from erro
+    if not linhas or len(linhas) > 10_000:
+        raise ValueError("O arquivo deve ter de 1 a 10000 linhas com um número cada.")
+    for numero, linha in enumerate(linhas, start=1):
+        if not (linha.isdigit() and len(linha) <= 3 and 30 <= int(linha) <= 250):
+            raise ValueError(f"Linha {numero}: use um inteiro de 30 a 250. Nada foi gravado.")
+    with transaction.atomic():
+        treino.amostras_fc.all().delete()
+        AmostraFC.objects.bulk_create(
+            [AmostraFC(treino=treino, ordem=i, bpm=int(v)) for i, v in enumerate(linhas, start=1)]
+        )
+    return len(linhas)

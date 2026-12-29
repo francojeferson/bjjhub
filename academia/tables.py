@@ -6,6 +6,9 @@ from .models import Membro
 
 class MembroTable(tables.Table):
     nome = tables.LinkColumn("membro_editar", args=[A("pk")])
+    diario = tables.LinkColumn(
+        "diario_membro", args=[A("pk")], text="Diário", orderable=False, verbose_name=""
+    )
     excluir = tables.LinkColumn(
         "membro_excluir", args=[A("pk")], text="Excluir", orderable=False, verbose_name=""
     )

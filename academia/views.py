@@ -10,14 +10,29 @@ from django.utils import timezone
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView, View
 from django_tables2 import SingleTableMixin
 
+from ia.llm import ErroIA, extrair_treino
+
+from . import graficos, regras
 from .acesso import MembroMixin, ProfessorMixin, eh_professor, membro_do
-from .forms import ArquivoForm, CheckinForm, LocalForm, MembroForm
-from .models import Entrada, Faixa, Membro
+from .forms import (
+    ArquivoForm,
+    CheckinForm,
+    LocalForm,
+    MembroForm,
+    TreinoForm,
+    exercicios_da_planilha,
+)
+from .models import Entrada, Faixa, Membro, Treino
 from .servicos import (
+    dias_com_entrada,
     exportar_presencas,
+    importar_fc,
     importar_membros,
     presencas_na_faixa,
+    presencas_por_mes,
     registrar_checkin,
+    sessoes_intensas,
+    taxas,
 )
 from .tables import MembroTable
 
@@ -212,3 +227,103 @@ class LocalView(ProfessorMixin, View):
                 "Não foi possível gravar. Permita a localização e use um raio de 30 a 2000.",
             )
         return redirect("academia")
+
+
+class DoDiario(MembroMixin, View):
+    """Aluno: só o próprio diário. Professor: o de qualquer membro da academia. Fora disso, 404."""
+
+    def membros_visiveis(self):
+        if eh_professor(self.request.user):
+            return Membro.objects.filter(academia=self.membro.academia)
+        return Membro.objects.filter(pk=self.membro.pk)
+
+    def dono(self, pk):
+        return self.membro if pk is None else get_object_or_404(self.membros_visiveis(), pk=pk)
+
+    def treino(self, pk):
+        return get_object_or_404(Treino.objects.filter(membro__in=self.membros_visiveis()), pk=pk)
+
+
+class DiarioView(DoDiario):
+    def get(self, request, pk=None):
+        dono = self.dono(pk)
+        treinos = list(dono.treinos.all()[:50])
+        for treino in treinos:
+            treino.tep_tela, treino.ttp_tela, treino.tdp_tela = taxas(treino)
+        hoje = timezone.localdate()
+        contexto = {
+            "dono": dono,
+            "de_outro": dono.pk != self.membro.pk,
+            "treinos": treinos,
+            "presencas_mes": dias_com_entrada(dono, hoje.replace(day=1)),
+            "progredir": regras.sugerir_progressao(sessoes_intensas(dono)),
+            "grafico": graficos.presencas(presencas_por_mes(dono)),
+        }
+        return render(request, "academia/diario.html", contexto)
+
+
+class NovoTreinoView(DoDiario):
+    def mostrar(self, request, dono, form, exercicios, relato=""):
+        contexto = {"dono": dono, "form": form, "exercicios": exercicios, "relato": relato}
+        return render(request, "academia/treino_form.html", contexto)
+
+    def get(self, request, pk=None):
+        return self.mostrar(request, self.dono(pk), TreinoForm(), exercicios_da_planilha())
+
+    def post(self, request, pk=None):
+        dono = self.dono(pk)
+        if request.POST.get("acao") == "preencher":
+            return self.preencher(request, dono)
+        form = TreinoForm(request.POST, instance=Treino(membro=dono, autor=request.user))
+        exercicios = exercicios_da_planilha(request.POST)
+        if not (form.is_valid() and exercicios.is_valid()):
+            return self.mostrar(request, dono, form, exercicios)
+        treino = form.save()
+        if treino.tipo == Treino.Tipo.CONDICIONAMENTO:
+            exercicios.instance = treino
+            exercicios.save()
+        messages.success(request, "Treino registrado.")
+        return redirect("treino", pk=treino.pk)
+
+    def preencher(self, request, dono):
+        """A IA sugere os campos. Nada é gravado até o usuário salvar."""
+        relato = request.POST.get("relato", "").strip()[:500]
+        iniciais = {"notas": relato}
+        if not relato:
+            messages.error(request, "Escreva como foi o treino.")
+        else:
+            try:
+                sugestao = extrair_treino(relato)
+                iniciais.update({c: v for c, v in sugestao.items() if v not in (None, "")})
+            except ErroIA as erro:
+                messages.error(request, str(erro))
+        form = TreinoForm(initial=iniciais)
+        return self.mostrar(request, dono, form, exercicios_da_planilha(), relato)
+
+
+class TreinoView(DoDiario):
+    def get(self, request, pk):
+        treino = self.treino(pk)
+        treino.tep_tela, treino.ttp_tela, treino.tdp_tela = taxas(treino)
+        contexto = {"treino": treino, "form": ArquivoForm()}
+        amostras = list(treino.amostras_fc.values_list("bpm", flat=True))
+        if amostras:
+            idade = treino.data.year - treino.membro.nascimento.year
+            contexto["grafico"] = graficos.frequencia_cardiaca(amostras, regras.fc_maxima(idade))
+        return render(request, "academia/treino.html", contexto)
+
+
+class ImportarFcView(DoDiario):
+    def post(self, request, pk):
+        treino = self.treino(pk)
+        form = ArquivoForm(request.POST, request.FILES)
+        if not form.is_valid():
+            messages.error(request, "Escolha um arquivo de texto de até 1 MB.")
+        else:
+            try:
+                total = importar_fc(treino, form.cleaned_data["arquivo"])
+            except ValueError as erro:
+                messages.error(request, str(erro))
+            else:
+                messages.success(request, f"{total} medições importadas.")
+        return redirect("treino", pk=treino.pk)
