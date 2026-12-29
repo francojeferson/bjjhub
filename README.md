@@ -1,6 +1,6 @@
 # BJJHub
 
-Central de consulta, check-in e diário de treino de jiu-jítsu, em Django. É o trabalho final de duas disciplinas da Universidade Federal de Goiás: Django e Construção de APIs para Inteligência Artificial.
+Central de consulta, check-in e diário de treino de jiu-jítsu, em Django.
 
 O BJJHub responde 3 perguntas:
 
@@ -151,4 +151,3 @@ O comando `preparar_demo` se recusa a rodar com `DJANGO_DEBUG=0`, porque cria co
 ## Mais
 
 - [Arquitetura](docs/arquitetura.md)
-- [Roteiro da apresentação](docs/apresentacao/roteiro.md) e [slides](docs/apresentacao/slides.md)

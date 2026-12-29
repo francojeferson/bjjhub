@@ -1,4 +1,4 @@
-# Verificações da disciplina de APIs. Instale com: uvx pre-commit install
+# Verificações antes do commit. Instale com: uvx pre-commit install
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.8

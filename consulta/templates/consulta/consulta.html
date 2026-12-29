@@ -12,7 +12,7 @@
 <div class="mt-4">
     {% for resultado in resultados %}
     <div class="card mb-3">
-        <div class="card-header d-flex justify-content-between">
+        <div class="card-header fonte-{{ resultado.fonte }} d-flex justify-content-between">
             <strong>{{ resultado.fonte }}</strong>
             <span class="badge {% if resultado.situacao == 'valido' %}text-bg-success{% elif resultado.situacao == 'indisponivel' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">{{ resultado.rotulo }}</span>
         </div>

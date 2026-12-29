@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block titulo %}Vídeos{% endblock %}
+{% block titulo %}Estudo{% endblock %}
 {% block conteudo %}
-<h1 class="h3">Vídeos de treino</h1>
+<h1 class="h3">Material de estudo</h1>
 {% regroup itens by 0.get_serie_display as series %}
 {% for serie in series %}
     <h2 class="h5 mt-4">{{ serie.grouper }}</h2>
@@ -25,4 +25,20 @@
 {% empty %}
     <p>Nenhum vídeo cadastrado. O administrador cadastra pelo Admin ou pelo comando <code>importar_videos</code>.</p>
 {% endfor %}
+<h2 class="h5 mt-4">Outras fontes de estudo</h2>
+<h3 class="h6 mt-3">Regras e graduação</h3>
+<ul>
+    <li><a href="https://cbjj.com.br/books-videos" target="_blank" rel="noopener">Livro de regras e golpes proibidos (CBJJ)</a></li>
+    <li><a href="https://cbjj.com.br/graduation-system" target="_blank" rel="noopener">Sistema de graduação (CBJJ)</a></li>
+    <li><a href="https://www.gov.br/abcd/pt-br/assuntos/lista-de-substancias-e-metodos-proibidos" target="_blank" rel="noopener">Substâncias e métodos proibidos (antidopagem, ABCD)</a></li>
+</ul>
+<h3 class="h6 mt-3">Saúde e preparo</h3>
+<ul>
+    <li><a href="https://www.scielo.br/j/rbort/a/RDCRjTpRtPrKbZP4G4L3fWN/?lang=pt" target="_blank" rel="noopener">Lesões no jiu-jítsu: revisão (SciELO, em português)</a></li>
+    <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4555620/" target="_blank" rel="noopener">Lesões em competição (artigo, em inglês)</a></li>
+    <li><a href="https://link.springer.com/article/10.1186/s40798-016-0069-5" target="_blank" rel="noopener">Perfil físico do atleta: revisão (artigo, em inglês)</a></li>
+    <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11894756/" target="_blank" rel="noopener">Corte de peso em esportes de combate (artigo, em inglês)</a></li>
+    <li><a href="https://www.concussioninsportgroup.com/wp-content/uploads/2024/10/CRT6_Spanish.pdf" target="_blank" rel="noopener">Como reconhecer uma concussão (CRT6, PDF em espanhol)</a></li>
+</ul>
+<p class="small text-secondary">Sites de terceiros, sem vínculo com o BJJHub.</p>
 {% endblock %}

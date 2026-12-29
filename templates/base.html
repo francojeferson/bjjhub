@@ -7,9 +7,11 @@
     <title>{% block titulo %}BJJHub{% endblock %} · BJJHub</title>
     {% bootstrap_css %}
     {% bootstrap_javascript %}
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;500;700&display=swap">
+    <link rel="stylesheet" href="{% static 'tema.css' %}">
 </head>
-<body>
-<nav class="navbar navbar-expand-lg bg-dark navbar-dark mb-4">
+<body class="d-flex flex-column min-vh-100">
+<nav class="navbar navbar-expand-lg barra navbar-dark mb-4">
     <div class="container">
         <a class="navbar-brand" href="{% url 'inicio' %}">BJJHub</a>
         {% if user.is_authenticated %}
@@ -34,10 +36,11 @@
         {% endif %}
     </div>
 </nav>
-<main class="container pb-5">
+<main class="container pb-5 flex-grow-1">
     {% bootstrap_messages %}
     {% block conteudo %}{% endblock %}
 </main>
+<footer class="rodape text-center small py-3">BJJHub · sem vínculo com a IBJJF ou a CBJJ</footer>
 <script src="{% static 'checkin.js' %}" defer></script>
 {% block scripts %}{% endblock %}
 </body>

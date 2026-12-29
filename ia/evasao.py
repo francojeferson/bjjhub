@@ -1,4 +1,4 @@
-"""Risco de evasão com KNN, no fluxo da aula 5: importar, treinar, avaliar, inferir."""
+"""Risco de evasão com KNN: importar, treinar, avaliar, inferir."""
 
 import csv
 import io

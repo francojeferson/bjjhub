@@ -1,0 +1,45 @@
+/* Layout no padrão dos sites da IBJJF e da CBJJ, com cor própria para não parecer site oficial. */
+:root {
+    --marca: #0b2a53;
+    --marca-clara: #004581;
+    --ouro: #fcb30e;
+    --bs-body-font-family: "Roboto Condensed", "Arial Narrow", sans-serif;
+    --bs-body-color: #333;
+    --bs-link-color-rgb: 11, 42, 83;
+    --bs-link-hover-color-rgb: 0, 69, 129;
+}
+
+.barra, .rodape { background: var(--marca); color: #fefefe; }
+.navbar.barra { --bs-navbar-color: #fefefe; --bs-navbar-hover-color: var(--ouro); }
+.barra .navbar-brand { color: var(--ouro); font-weight: 700; }
+.barra .nav-link { text-transform: uppercase; font-size: .875rem; }
+
+main h1 { --bs-heading-color: var(--marca); text-transform: uppercase; }
+main > h1.h3 { text-align: center; border-bottom: 1px solid #aaa; padding-bottom: 1.25rem; margin-bottom: 1.5rem; }
+
+.table { --bs-table-bg: #f7f7f7; }
+.table thead th { --bs-table-bg: var(--marca); --bs-table-color: #fefefe; text-transform: uppercase; }
+.table thead th a { color: inherit; }
+
+.btn-primary {
+    --bs-btn-bg: var(--marca);
+    --bs-btn-border-color: var(--marca);
+    --bs-btn-hover-bg: var(--marca-clara);
+    --bs-btn-hover-border-color: var(--marca-clara);
+    --bs-btn-active-bg: var(--marca-clara);
+    --bs-btn-active-border-color: var(--marca-clara);
+    --bs-btn-disabled-bg: var(--marca);
+    --bs-btn-disabled-border-color: var(--marca);
+}
+.btn-outline-primary {
+    --bs-btn-color: var(--marca);
+    --bs-btn-border-color: var(--marca);
+    --bs-btn-hover-bg: var(--marca);
+    --bs-btn-hover-border-color: var(--marca);
+    --bs-btn-active-bg: var(--marca);
+    --bs-btn-active-border-color: var(--marca);
+}
+
+/* Na consulta, cada fonte leva a cor da própria federação. */
+.fonte-IBJJF { background: #004581; color: #fefefe; }
+.fonte-CBJJ { background: #154e3c; color: #fefefe; }
