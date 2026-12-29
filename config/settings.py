@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "drf_spectacular",
     "academia",
+    "consulta",
     "ia",
     "api",
 ]
@@ -126,7 +127,12 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.ScopedRateThrottle",
     ],
-    "DEFAULT_THROTTLE_RATES": {"user": "120/min", "anon": "10/min", "ia": "10/min"},
+    "DEFAULT_THROTTLE_RATES": {
+        "user": "120/min",
+        "anon": "10/min",
+        "ia": "10/min",
+        "consulta": "20/min",
+    },
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "api.erros.tratar",
 }

@@ -86,6 +86,19 @@ class ResumoEntrada(serializers.Serializer):
     membro = serializers.IntegerField(min_value=1, help_text="Id de um membro da sua academia.")
 
 
+class ConsultaEntrada(serializers.Serializer):
+    tipo = serializers.ChoiceField(["faixa_preta", "equipe"])
+    termo = serializers.CharField(min_length=3, max_length=100)
+
+
+class ConsultaSaida(serializers.Serializer):
+    fonte = serializers.CharField()
+    situacao = serializers.CharField()
+    rotulo = serializers.CharField()
+    candidatos = serializers.ListField(child=serializers.DictField())
+    url_oficial = serializers.CharField(allow_null=True)
+
+
 class ResumoSaida(serializers.Serializer):
     resumo = serializers.CharField()
     base = serializers.DictField(help_text="Os números usados no resumo.")

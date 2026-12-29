@@ -1,4 +1,6 @@
+<li class="nav-item"><a class="nav-link" href="{% url 'consulta' %}">Consulta</a></li>
 {% if eh_professor %}
+<li class="nav-item"><a class="nav-link" href="{% url 'academia' %}">Academia</a></li>
 <li class="nav-item"><a class="nav-link" href="{% url 'membro_lista' %}">Membros</a></li>
 <li class="nav-item"><a class="nav-link" href="{% url 'ia_inicio' %}">IA</a></li>
 {% endif %}

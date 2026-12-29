@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load django_bootstrap5 %}
+{% block titulo %}Consulta{% endblock %}
+{% block conteudo %}
+<h1 class="h3">Consulta IBJJF e CBJJ</h1>
+<form method="get" style="max-width: 32rem">
+    {% bootstrap_form form %}
+    {% bootstrap_button "Consultar" button_type="submit" %}
+</form>
+{% if resultados %}
+<div class="mt-4">
+    {% for resultado in resultados %}
+    <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between">
+            <strong>{{ resultado.fonte }}</strong>
+            <span class="badge {% if resultado.situacao == 'valido' %}text-bg-success{% elif resultado.situacao == 'indisponivel' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">{{ resultado.rotulo }}</span>
+        </div>
+        <ul class="list-group list-group-flush">
+            {% for c in resultado.candidatos %}
+            <li class="list-group-item">
+                <strong>{{ c.nome }}</strong><br>
+                <span class="text-secondary">
+                    {% if c.faixa %}{{ c.faixa }} · {{ c.equipe }}{% else %}{{ c.cidade }} · responsável: {{ c.responsavel }}{% endif %}
+                </span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% if resultado.url_oficial %}
+        <div class="card-footer"><a href="{{ resultado.url_oficial }}" target="_blank" rel="noopener">Ver na fonte</a></div>
+        {% endif %}
+    </div>
+    {% endfor %}
+    <p class="text-secondary">Conferido em {{ momento|date:"d/m/Y H:i" }}. NÃO ENCONTRADO não prova fraude: confira a grafia do nome.</p>
+</div>
+{% endif %}
+{% endblock %}
