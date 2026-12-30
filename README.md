@@ -181,5 +181,6 @@ Use essa publicação só para demonstração. O serviço dorme depois de 15 min
 
 ## Mais
 
+- [App no ar, para demonstração](https://bjjhub.onrender.com)
 - [Apresentação e demonstração](https://francojeferson.github.io/bjjhub/)
 - [Arquitetura](docs/arquitetura.md)
